@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
@@ -62,6 +63,7 @@ public class UtilisateurController {
     // -----------------------
     // LISTE
     // -----------------------
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping
     public String listUtilisateurs(@RequestParam(defaultValue = "0") int page, 
                                    @RequestParam(required = false) String keyword,
@@ -81,6 +83,7 @@ public class UtilisateurController {
     // -----------------------
     // FORMULAIRE DE CREATION
     // -----------------------
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         UtilisateurDTO dto = new UtilisateurDTO();
@@ -95,6 +98,7 @@ public class UtilisateurController {
     // -----------------------
     // FORMULAIRE DE MODIFICATION
     // -----------------------
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable("id") int id, Model model) {
         Utilisateur user = service.findByIdWithAssignations(id)
@@ -110,156 +114,7 @@ public class UtilisateurController {
     // -----------------------
     // ENREGISTREMENT
     // -----------------------   
-    /*@PostMapping("/save")
-    public String saveUtilisateur(@ModelAttribute UtilisateurDTO dto, RedirectAttributes redirectAttrs) {
-        boolean isNew = dto.getId() == null;
-        Utilisateur user = isNew 
-                ? new Utilisateur() 
-                : service.findByIdWithAssignations(dto.getId()).orElse(new Utilisateur());
-
-        UtilisateurMapper.updateEntity(user, dto);
-
-        if (isNew) {
-            user.setPassword(passwordEncoder.encode(Constants.DEFAULT_PASSWORD));
-        }
-
-        user.getAssignations().clear();
-        if (dto.getAssignations() != null) {
-            dto.getAssignations().stream()
-                .filter(adto -> adto.getRoleId() != null)
-                .forEach(adto -> {
-                    Assignation assign = new Assignation();
-                    assign.setRole(roleService.findById(adto.getRoleId())
-                                   .orElseThrow(() -> new IllegalArgumentException(
-                                       "Rôle introuvable : " + adto.getRoleId())));
-                    assign.setDateDebut(adto.getDateDebut() != null ? adto.getDateDebut() : LocalDate.now());
-                    assign.setDateFin(adto.getDateFin() != null ? adto.getDateFin() : LocalDate.of(9999, 12, 31));
-                    assign.setUtilisateur(user);
-                    user.getAssignations().add(assign);
-                });
-        }
-        
-        for (Assignation a : utilisateur.getAssignations()) {
-            a.setCourant(false);
-        }
-
-        utilisateur.getAssignations()
-                   .get(indexSelectionne)
-                   .setCourant(true);
-
-        service.save(user, dto.getAgenceId());
-
-	    String successMessage = messageSource.getMessage(
-	            isNew ? "success.enregistrement" : "success.modification",
-	            null,
-	            LocaleContextHolder.getLocale()
-	    );
-	  
-    	redirectAttrs.addFlashAttribute("successMessage", successMessage);
-    	
-        return "redirect:" + Routes.ROUTE_UTILISATEUR;
-    }*/
-    
-    
-    /*@PostMapping("/save")
-    public String saveUtilisateur(@ModelAttribute UtilisateurDTO dto,
-                                  RedirectAttributes redirectAttrs) {
-
-        boolean isNew = dto.getId() == null;
-
-        Utilisateur user = isNew
-                ? new Utilisateur()
-                : service.findByIdWithAssignations(dto.getId())
-                         .orElse(new Utilisateur());
-
-        UtilisateurMapper.updateEntity(user, dto);
-
-        if (isNew) {
-            user.setPassword(passwordEncoder.encode(Constants.DEFAULT_PASSWORD));
-        }
-
-        user.getAssignations().clear();
-
-        boolean profilDefautTrouve = false;
-
-        if (dto.getAssignations() != null) {
-
-            for (AssignationDTO adto : dto.getAssignations()) {
-
-                if (adto.getRoleId() == null) {
-                    continue;
-                }
-
-                Assignation assign = new Assignation();
-
-                assign.setRole(
-                    roleService.findById(adto.getRoleId())
-                               .orElseThrow(() ->
-                                   new IllegalArgumentException(
-                                       "Rôle introuvable : " + adto.getRoleId()))
-                );
-
-                assign.setDateDebut(
-                    adto.getDateDebut() != null
-                        ? adto.getDateDebut()
-                        : LocalDate.now()
-                );
-
-                assign.setDateFin(
-                    adto.getDateFin() != null
-                        ? adto.getDateFin()
-                        : LocalDate.of(9999, 12, 31)
-                );
-
-                assign.setCourant(adto.isCourant());
-
-                assign.setUtilisateur(user);
-
-                user.getAssignations().add(assign);
-            }
-        }
-        
-        long nbCourants = user.getAssignations()
-                .stream()
-                .filter(Assignation::isCourant)
-                .count();
-
-			if (nbCourants == 0 && !user.getAssignations().isEmpty()) {
-			user.getAssignations().get(0).setCourant(true);
-			}
-			
-			if (nbCourants > 1) {
-			
-			boolean premierTrouve = false;
-			
-			for (Assignation a : user.getAssignations()) {
-			
-			  if (a.isCourant()) {
-			
-			      if (!premierTrouve) {
-			          premierTrouve = true;
-			      } else {
-			          a.setCourant(false);
-			      }
-			  }
-			}
-		}
-        
-        
-        service.save(user, dto.getAgenceId());
-
-        String successMessage = messageSource.getMessage(
-                isNew ? "success.enregistrement" : "success.modification",
-                null,
-                LocaleContextHolder.getLocale()
-        );
-
-        redirectAttrs.addFlashAttribute("successMessage", successMessage);
-
-        return "redirect:" + Routes.ROUTE_UTILISATEUR;
-    }*/
-    
-    
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).UTILISATEURS) or @auth.canEdit(T(com.app.security.Menus).UTILISATEURS)")
     @PostMapping("/save")
     public String saveUtilisateur(@ModelAttribute UtilisateurDTO dto,
                                   RedirectAttributes redirectAttrs) {
@@ -353,6 +208,7 @@ public class UtilisateurController {
     // -----------------------
     // SUPPRESSION
     // -----------------------
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/delete/{id}")
     public String deleteUtilisateur(@PathVariable("id") int id, RedirectAttributes redirectAttrs) {
         service.delete(id);
@@ -360,6 +216,7 @@ public class UtilisateurController {
         return "redirect:" + Routes.ROUTE_UTILISATEUR;
     }
     
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/reinitialise/{id}")
     public String reinitialiserMotDePasse(@PathVariable("id") Integer userId, RedirectAttributes redirectAttrs) {
        
@@ -375,12 +232,16 @@ public class UtilisateurController {
         return "redirect:" + Routes.ROUTE_UTILISATEUR;
     }
     
+    
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/change-password")
 	public String showChangePasswordForm(Model model) {
 	    model.addAttribute("passwordForm", new PasswordForm());
 	    return "administration/utilisateur/change-password";
 	}
-        
+    
+    
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/change-password")
     public String changePassword(@ModelAttribute("passwordForm") @Valid PasswordForm form,
                                  BindingResult result,
@@ -413,6 +274,7 @@ public class UtilisateurController {
     }
     
     
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/desactiver/{id}")
     public String desactiver(@PathVariable Integer id) {
 
@@ -422,6 +284,7 @@ public class UtilisateurController {
     }
 
 
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).UTILISATEURS)")
     @GetMapping("/activer/{id}")
     public String activer(@PathVariable Integer id) {
 
@@ -429,6 +292,7 @@ public class UtilisateurController {
 
         return "redirect:/utilisateurs";
     }
+    
     
     @GetMapping(value = "/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody

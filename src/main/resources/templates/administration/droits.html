@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+
+<head>
+    <title>Droits d'accès</title>
+
+    <th:block layout:fragment="css">
+        <link rel="stylesheet" th:href="@{/css/requerant-forms.css}"/>
+    </th:block>
+</head>
+
+<body>
+
+<section layout:fragment="content" th:with="codeMenu='DROITS'">
+
+    <style>
+        .table-matrice-droits input.chk-droit.form-check-input {
+            border: 2px solid #6ea8fe !important;
+            outline: none !important;
+            box-shadow: none !important;
+            background-color: #fff;
+        }
+        .table-matrice-droits input.chk-droit.form-check-input:checked {
+            background-color: #0d6efd !important;
+            border-color: #0d6efd !important;
+        }
+        .table-matrice-droits input.chk-droit.form-check-input:not(:checked):hover {
+            border-color: #0d6efd !important;
+        }
+        .table-matrice-droits input.chk-droit.form-check-input:focus {
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .25) !important;
+        }
+    </style>
+
+    <div class="requerant-form-page">
+        <div class="container-fluid px-3 px-lg-4">
+
+            <!-- EN-TÊTE -->
+            <div class="form-page-header">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="form-page-icon">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div>
+                        <h2 class="form-page-title mb-1">Droits d'accès</h2>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHOIX DU TYPE DE RÔLE -->
+            <div class="requerant-form-card">
+
+                <div class="form-section">
+                    <div class="form-section-header">
+                        <div class="section-icon blue">
+                            <i class="bi bi-person-gear"></i>
+                        </div>
+                        <div>
+                            <h5>Type de rôle</h5>
+                            <span>Sélectionnez le type de rôle dont vous voulez gérer les droits</span>
+                        </div>
+                    </div>
+
+                    <div class="form-section-body">
+                        <form method="get" th:action="@{/administration/droits}">
+                            <select name="typeRoleId"
+                                    class="form-select w-auto"
+                                    onchange="this.form.submit()">
+                                <option value="">-- Choisir un type de rôle --</option>
+                                <option th:each="t : ${typesRole}"
+                                        th:value="${t.id}"
+                                        th:selected="${typeRoleId != null and t.id == typeRoleId}"
+                                        th:text="${t.code + ' - ' + t.libelle}">
+                                </option>
+                            </select>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MATRICE DES DROITS -->
+                <form method="post"
+                      th:action="@{/administration/droits}"
+                      th:if="${typeRoleId != null}"
+                      id="droitsForm">
+
+                    <input type="hidden" name="typeRoleId" th:value="${typeRoleId}"/>
+
+                    <div class="form-section">
+                        <div class="form-section-header">
+                            <div class="section-icon green">
+                                <i class="bi bi-ui-checks-grid"></i>
+                            </div>
+                            <div>
+                                <h5>Droits par menu</h5>
+                                <span>
+                                    Cocher une action coche aussi « VIEW ».
+                                    Décocher « VIEW » retire toutes les actions du menu.
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="form-section-body">
+                            <div class="table-responsive">
+                                <table class="table table-matrice-droits table-sm table-hover align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>Menu</th>
+                                        <th class="text-center" th:each="a : ${actions}" th:text="${a}"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="l : ${lignes}">
+                                        <td>
+                                            <small class="text-muted" th:text="${l.groupe}"></small> /
+                                            <span th:text="${l.libelle}"></span>
+                                        </td>
+                                        <td class="text-center" th:each="a : ${actions}">
+                                            <input type="checkbox"
+                                                   class="form-check-input chk-droit"
+                                                   name="droit"
+                                                   th:attr="data-action=${a.name()}"
+                                                   th:value="${l.menuId + ':' + a.name()}"
+                                                   th:checked="${accordes.contains(l.menuId + ':' + a.name())}">
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTIONS -->
+                    <div class="form-actions d-flex align-items-center gap-2">
+                        <a th:href="@{/administration/droits}"
+                           class="btn btn-outline-secondary btn-back">
+                            <i class="bi bi-arrow-left me-2"></i>
+                            Annuler
+                        </a>
+
+                        <button type="submit"
+                                class="btn btn-primary btn-save"
+                                th:if="${@auth.canEdit(codeMenu)}">
+                            <i class="bi bi-check-lg me-2"></i>
+                            Enregistrer
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div th:if="${successMessage}" th:text="${successMessage}"
+         id="successMessage" style="display:none;"></div>
+    <div th:if="${errorMessage}" th:text="${errorMessage}"
+         id="errorMessage" style="display:none;"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            /* Cohérence VIEW / autres actions (le serveur applique la même règle) */
+            document.querySelectorAll('input[name=droit]').forEach(function (cb) {
+                cb.addEventListener('change', function () {
+                    const row = cb.closest('tr');
+                    const view = row.querySelector('input[data-action=VIEW]');
+                    if (cb.checked && cb.dataset.action !== 'VIEW' && view) {
+                        view.checked = true;
+                    }
+                    if (!cb.checked && cb.dataset.action === 'VIEW') {
+                        row.querySelectorAll('input[name=droit]').forEach(function (o) {
+                            o.checked = false;
+                        });
+                    }
+                });
+            });
+
+            /* Confirmation avant enregistrement */
+            const form = document.getElementById('droitsForm');
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    Swal.fire({
+                        title: 'Confirmation',
+                        text: 'Voulez-vous enregistrer ces droits ? Les utilisateurs concernés devront se reconnecter.',
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Oui',
+                        cancelButtonText: 'Non',
+                        reverseButtons: true
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            form.submit();
+                        }
+                    });
+                });
+            }
+
+            /* Messages */
+            const ok = document.getElementById('successMessage');
+            if (ok && ok.textContent.trim() !== '') {
+                Swal.fire({icon: 'success', title: 'Succès !',
+                           text: ok.textContent.trim(), confirmButtonText: 'OK'});
+            }
+            const ko = document.getElementById('errorMessage');
+            if (ko && ko.textContent.trim() !== '') {
+                Swal.fire({icon: 'error', title: 'Erreur',
+                           text: ko.textContent.trim(), confirmButtonText: 'OK'});
+            }
+        });
+    </script>
+
+</section>
+
+</body>
+</html>

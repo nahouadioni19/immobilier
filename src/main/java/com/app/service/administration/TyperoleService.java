@@ -29,6 +29,7 @@ public class TyperoleService extends BaseService<Typerole> {
 
     private final TyperoleRepository repo;
     private final CacheUtils cacheUtils;
+    private final DroitService droitAccesService;
 
     @Override
     public JpaRepository<Typerole, Integer> getRepository() {
@@ -75,5 +76,20 @@ public class TyperoleService extends BaseService<Typerole> {
     public Typerole saveTyperole(Typerole typerole) {
         return repo.save(typerole);
     }
+    
+    @Transactional
+    public Typerole creer(Typerole t, Integer copierDroitsDepuisId) {
+        Typerole saved = repo.save(t);
+        if (copierDroitsDepuisId != null) {
+            droitAccesService.copier(copierDroitsDepuisId, saved.getId());
+        }
+        return saved;
+    }
+
+    /*@Transactional
+    public void supprimer(Integer typeRoleId) {
+        droitAccesService.supprimer(typeRoleId);   // sinon l'FK de t_droit_acces bloque la suppression
+        repo.deleteById(typeRoleId);
+    }*/
 
 }

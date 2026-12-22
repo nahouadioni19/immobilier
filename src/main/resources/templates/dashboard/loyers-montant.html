@@ -5,172 +5,223 @@
 <head>
     <meta charset="UTF-8">
     <title>Dashboard Loyers</title>
-
-    <style>
-      :root {
-        --bg: #ffffff;
-        --fg: #1f2937;
-        --muted: #6b7280;
-        --border: #e5e7eb;
-        --header-bg: #d4e8dc;
-        --paid-bg: #d4edda;
-        --paid-fg: #155724;
-        --notpaid-bg: #f8d7da;
-        --notpaid-fg: #721c24;
-        --hover-bg: #f1f1f1;
-        --total-bg: #e2e3e5;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
-          --bg: #16181d;
-          --fg: #e5e7eb;
-          --muted: #9ca3af;
-          --border: #2c2f36;
-          --header-bg: #274036;
-          --paid-bg: #163d24;
-          --paid-fg: #b7e4c7;
-          --notpaid-bg: #4a1f24;
-          --notpaid-fg: #f5c6cb;
-          --hover-bg: #22252b;
-          --total-bg: #2a2d33;
-        }
-      }
-      :root[data-theme="dark"] {
-        --bg: #16181d;
-        --fg: #e5e7eb;
-        --muted: #9ca3af;
-        --border: #2c2f36;
-        --header-bg: #274036;
-        --paid-bg: #163d24;
-        --paid-fg: #b7e4c7;
-        --notpaid-bg: #4a1f24;
-        --notpaid-fg: #f5c6cb;
-        --hover-bg: #22252b;
-        --total-bg: #2a2d33;
-      }
-
-      * { box-sizing: border-box; }
-      html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-      body {
-        background: var(--bg);
-        color: var(--fg);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-        margin: 0;
-        padding: env(safe-area-inset-top,0px) 20px env(safe-area-inset-bottom,0px);
-      }
-
-      .table-responsive {
-        overflow-x: auto;
-        border: 1px solid var(--border);
-        border-radius: 8px;
-      }
-
-      table {
-        table-layout: fixed;
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 0.92rem;
-      }
-
-      th, td {
-        text-align: center;
-        vertical-align: middle;
-        padding: 10px 8px;
-        border-bottom: 1px solid var(--border);
-      }
-
-      thead th {
-        background: var(--header-bg);
-        font-weight: 600;
-      }
-
-      th:first-child, td:first-child {
-        text-align: left;
-        width: 220px;
-      }
-
-      tbody tr:hover { background: var(--hover-bg); }
-
-      /* Colonne Locataire tronquée */
-      td.locataire {
-        max-width: 220px;
-        width: 220px;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        padding: 0 !important;
-        font-weight: 500;
-      }
-
-      td.locataire .cell-content {
-        display: block;
-        width: 100%;
-        overflow: hidden;
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        padding: 10px 12px;
-        cursor: default;
-      }
-
-      /* Montants alignés à droite (Loyer, mois, total) */
-      td.amount { text-align: right; }
-
-      .paid { background: var(--paid-bg); color: var(--paid-fg); font-weight: bold; }
-      .not-paid { background: var(--notpaid-bg); color: var(--notpaid-fg); }
-      .not-paid:hover { filter: brightness(0.97); }
-
-      td.total-col {
-        text-align: right;
-        font-weight: bold;
-        background: var(--total-bg);
-      }
-
-      /* Bouton PDF désactivé / en cours */
-      #btnExportPdf.disabled { opacity: .5; pointer-events: none; }
-
-      /* Tooltip natif custom */
-      [data-tooltip] { position: relative; }
-      [data-tooltip]:hover::after {
-        content: attr(data-tooltip);
-        position: absolute;
-        left: 12px;
-        top: 100%;
-        margin-top: 6px;
-        background: var(--fg);
-        color: var(--bg);
-        padding: 6px 10px;
-        border-radius: 6px;
-        font-size: 0.82rem;
-        white-space: normal;
-        max-width: 320px;
-        width: max-content;
-        z-index: 10;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-        pointer-events: none;
-      }
-    </style>
 </head>
 
 <body>
-    <section layout:fragment="content">
-        <div class="container mt-4">
+<section layout:fragment="content">
 
-            <h2 class="mb-2 mb-md-0">Tableau de bord des loyers - Année <span id="anneeLabel" th:text="${annee}"></span></h2>
+    <style>
+        .dash {
+            --g-700: #14532d;
+            --g-600: #15803d;
+            --g-100: #dcfce7;
+            --g-50:  #f0fdf4;
+            --r-700: #b91c1c;
+            --r-50:  #fef2f2;
+            --a-700: #b45309;
+            --a-100: #fef3c7;
+            --ink:   #1f2937;
+            --muted: #6b7280;
+            --line:  #e5e7eb;
+            --soft:  #f8fafc;
+            --brand: #f77f00;
+        }
 
-            <hr style="border: 1px solid rgb(192, 192, 192);">
+        /* ---------- En-tête ---------- */
+        .dash .dash-head {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+        }
+        .dash .dash-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: var(--brand); color: #fff; font-size: 1.4rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .dash-title { margin: 0; font-size: 1.45rem; font-weight: 700; color: var(--ink); }
+        .dash .dash-sub   { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
 
-            <fieldset style="border: 1px solid #ccc; padding: 10px; border-radius: 10px;">
-                <h5>Tableau de bord</h5> <br />
+        /* ---------- Cartes KPI ---------- */
+        .dash .kpis {
+            display: grid; gap: 14px; margin-bottom: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        }
+        .dash .kpi {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        }
+        .dash .kpi-ico {
+            width: 44px; height: 44px; border-radius: 12px; font-size: 1.25rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .kpi-ico.green  { background: var(--g-100); color: var(--g-600); }
+        .dash .kpi-ico.orange { background: #ffedd5; color: #c2410c; }
+        .dash .kpi-ico.blue   { background: #dbeafe; color: #1d4ed8; }
+        .dash .kpi-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .dash .kpi-value { font-size: 1.35rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+        .dash .kpi-note  { font-size: .78rem; color: var(--muted); }
 
-                <div class="row mb-3 align-items-end">
+        /* ---------- Carte principale ---------- */
+        .dash .panel {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04); overflow: hidden;
+        }
+        .dash .filters {
+            padding: 16px; background: var(--soft); border-bottom: 1px solid var(--line);
+        }
+        .dash .filters .form-control,
+        .dash .filters .input-group-text { border-color: #d1d5db; }
+        .dash .filters .input-group-text { background: #fff; color: var(--muted); }
+        .dash .btn-pdf {
+            background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600;
+        }
+        .dash .btn-pdf:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+        .dash #btnExportPdf.disabled { opacity: .5; pointer-events: none; }
 
-                    <div class="col-md-2">
-                        <input type="number" id="anneeInput" name="annee"
-                               class="form-control"
-                               th:value="${annee}">
+        /* ---------- Tableau ---------- */
+        .dash .grid-wrap { max-height: 68vh; overflow: auto; }
+
+        .dash table.loyers {
+            width: 100%; min-width: 1180px; margin: 0;
+            border-collapse: separate; border-spacing: 0; font-size: .9rem;
+        }
+        .dash table.loyers th,
+        .dash table.loyers td {
+            padding: 10px 10px; vertical-align: middle; background: #fff;
+            border-bottom: 1px solid var(--line); box-shadow: none;
+        }
+        .dash table.loyers thead th {
+            position: sticky; top: 0; z-index: 3;
+            background: var(--g-700); color: #fff; font-weight: 600;
+            text-align: center; white-space: nowrap; border-bottom: 0;
+        }
+        .dash table.loyers thead th:first-child { text-align: left; }
+
+        /* première colonne figée */
+        .dash table.loyers th:first-child,
+        .dash table.loyers td:first-child {
+            position: sticky; left: 0; z-index: 2; min-width: 250px; max-width: 250px;
+            border-right: 1px solid var(--line);
+        }
+        .dash table.loyers thead th:first-child { z-index: 4; }
+
+        .dash table.loyers tbody tr:hover td { background: #f9fafb; }
+
+        .dash td.loyer-col { text-align: right; font-weight: 600; color: var(--ink); white-space: nowrap; }
+
+        /* cellule locataire */
+        .dash .tenant { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .dash .avatar {
+            width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
+            background: #e0ecff; color: #1d4ed8; font-weight: 700; font-size: .8rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .dash .tenant-txt { min-width: 0; }
+        .dash .tenant-name {
+            font-weight: 600; color: var(--ink); text-transform: uppercase; font-size: .82rem;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .dash .tenant-sub {
+            font-size: .75rem; color: var(--muted);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* cellules des mois */
+        .dash td.m { text-align: center; padding: 6px 6px; }
+        .dash .pill {
+            display: inline-block; min-width: 72px; padding: 4px 8px; border-radius: 999px;
+            font-size: .8rem; font-variant-numeric: tabular-nums;
+        }
+        .dash .pill.paid    { background: var(--g-100); color: var(--g-700); font-weight: 700; }
+        .dash .pill.partial { background: var(--a-100); color: var(--a-700); font-weight: 600; }
+        .dash .pill.unpaid  { background: var(--r-50);  color: #fca5a5; }
+
+        .dash td.total-col {
+            text-align: right; font-weight: 700; color: var(--ink);
+            background: #f3f4f6 !important; white-space: nowrap;
+        }
+
+        /* pied de tableau */
+        .dash table.loyers tfoot th {
+            position: sticky; bottom: 0; z-index: 3;
+            background: #e5e7eb; color: var(--ink); font-weight: 700;
+            text-align: center; white-space: nowrap; border-top: 2px solid #9ca3af;
+        }
+        .dash table.loyers tfoot th:first-child { z-index: 4; }
+
+        .dash .state-row td { text-align: center; padding: 40px 10px; color: var(--muted); }
+
+        /* ---------- Légende & pagination ---------- */
+        .dash .legend {
+            display: flex; flex-wrap: wrap; gap: 16px; padding: 12px 16px;
+            border-top: 1px solid var(--line); background: var(--soft);
+            font-size: .8rem; color: var(--muted); align-items: center;
+        }
+        .dash .legend .dot {
+            display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+            margin-right: 6px; vertical-align: -1px;
+        }
+        .dash .pager { display: flex; justify-content: center; padding: 14px 0 4px; }
+        .dash .pager .page-link { color: var(--g-700); }
+        .dash .pager .active .page-link { background: var(--g-700); border-color: var(--g-700); color: #fff; }
+    </style>
+
+    <div class="container mt-4 dash">
+
+        <!-- En-tête -->
+        <div class="dash-head">
+            <div class="dash-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+            <div>
+                <h2 class="dash-title">
+                    Tableau de bord des loyers - Année
+                    <span id="anneeLabel" th:text="${annee}"></span>
+                </h2>
+                <p class="dash-sub">Suivi mensuel des loyers par locataire</p>
+            </div>
+        </div>
+
+        <!-- KPI -->
+        <div class="kpis">
+            <div class="kpi">
+                <div class="kpi-ico green"><i class="bi bi-cash-coin"></i></div>
+                <div>
+                    <div class="kpi-label">Total encaissé</div>
+                    <div class="kpi-value" id="kpiTotal">-</div>
+                    <div class="kpi-note">FCFA sur l'année</div>
+                </div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-ico orange"><i class="bi bi-trophy-fill"></i></div>
+                <div>
+                    <div class="kpi-label">Meilleur mois</div>
+                    <div class="kpi-value" id="kpiBest">-</div>
+                    <div class="kpi-note" id="kpiBestNote">&nbsp;</div>
+                </div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-ico blue"><i class="bi bi-people-fill"></i></div>
+                <div>
+                    <div class="kpi-label">Locataires</div>
+                    <div class="kpi-value" id="kpiCount">-</div>
+                    <div class="kpi-note">selon les filtres</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panneau principal -->
+        <div class="panel">
+
+            <div class="filters">
+                <div class="row g-2 align-items-center">
+
+                    <div class="col-12 col-md-2">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+                            <input type="number" id="anneeInput" name="annee"
+                                   class="form-control" th:value="${annee}">
+                        </div>
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-12 col-md-4">
                         <select id="bailleurSelect" name="bailleurId" class="form-select">
                             <option value=""></option>
                             <option th:each="bl : ${bailleurs}"
@@ -182,486 +233,475 @@
                         </select>
                     </div>
 
-                    <div class="col-md-4">
-                        <input type="text" id="searchInput"
-                               class="form-control"
-                               placeholder="🔍 Rechercher un locataire..."
-                               th:value="${search}">
+                    <div class="col-12 col-md-4">
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" id="searchInput" class="form-control"
+                                   placeholder="Rechercher un locataire..."
+                                   autocomplete="off" th:value="${search}">
+                        </div>
                     </div>
 
-                    <div class="col-md-2">
-                        <a class="btn btn-danger w-100" href="#" id="btnExportPdf">
-                            📄 Exporter PDF
+                    <div class="col-12 col-md-2">
+                        <a class="btn btn-pdf w-100" href="#" id="btnExportPdf">
+                            <i class="bi bi-file-earmark-pdf-fill me-1"></i> Exporter PDF
                         </a>
                     </div>
 
                 </div>
+            </div>
 
-                <div class="table-responsive">
+            <div class="grid-wrap">
+                <table class="loyers">
+                    <thead>
+                    <tr>
+                        <th>Locataire</th>
+                        <th>Loyer</th>
+                        <th>Jan</th><th>Fév</th><th>Mar</th><th>Avr</th>
+                        <th>Mai</th><th>Juin</th><th>Juil</th><th>Août</th>
+                        <th>Sep</th><th>Oct</th><th>Nov</th><th>Déc</th>
+                        <th>Total</th>
+                    </tr>
+                    </thead>
 
-                    <table class="table">
+                    <tbody id="loyannTableBody">
+                    <tr class="state-row">
+                        <td colspan="15">
+                            <div class="spinner-border spinner-border-sm text-success me-2"></div>
+                            Chargement...
+                        </td>
+                    </tr>
+                    </tbody>
 
-                        <thead class="table-success">
-                            <tr>
-                                <th>Locataire</th>
-                                <th>Loyer</th>
-                                <th>Jan</th>
-                                <th>Fév</th>
-                                <th>Mar</th>
-                                <th>Avr</th>
-                                <th>Mai</th>
-                                <th>Juin</th>
-                                <th>Juil</th>
-                                <th>Août</th>
-                                <th>Sep</th>
-                                <th>Oct</th>
-                                <th>Nov</th>
-                                <th>Déc</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
+                    <tfoot style="display:none;"></tfoot>
+                </table>
+            </div>
 
-                        <tbody id="loyannTableBody">
-                            <tr th:each="row : ${dashboard}">
-                                <td class="locataire" th:title="${(row.locataire ?: '')}">
-                                    <span class="cell-content" th:text="${row.locataireCourt ?: ''}"></span>
-                                </td>
-                                <td class="amount" th:text="${row.loyerFormatted}"></td>
-                                <td class="amount" th:class="${row.janPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.janFormatted}"></td>
-                                <td class="amount" th:class="${row.fevPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.fevFormatted}"></td>
-                                <td class="amount" th:class="${row.marPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.marFormatted}"></td>
-                                <td class="amount" th:class="${row.avrPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.avrFormatted}"></td>
-                                <td class="amount" th:class="${row.maiPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.maiFormatted}"></td>
-                                <td class="amount" th:class="${row.juiPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.juiFormatted}"></td>
-                                <td class="amount" th:class="${row.julPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.julFormatted}"></td>
-                                <td class="amount" th:class="${row.aouPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.aouFormatted}"></td>
-                                <td class="amount" th:class="${row.sepPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.sepFormatted}"></td>
-                                <td class="amount" th:class="${row.octPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.octFormatted}"></td>
-                                <td class="amount" th:class="${row.novPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.novFormatted}"></td>
-                                <td class="amount" th:class="${row.decPaid} ? 'amount paid' : 'amount not-paid'" th:text="${row.decFormatted}"></td>
-                                <td class="total-col" th:text="${row.totalFormatted}"></td>
-                            </tr>
-                        </tbody>
-
-                        <tfoot class="table-secondary">
-                            <tr>
-                                <th colspan="15" class="text-center">Chargement...</th>
-                            </tr>
-                        </tfoot>
-
-                    </table>
-
-                    <!-- Pagination simple -->
-                    <div class="d-flex justify-content-center mt-3">
-                        <ul class="pagination" id="pagination">
-
-                            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/dashboards/loyers-montant(page=${currentPage-1}, annee=${annee})}">&laquo;</a>
-                            </li>
-
-                            <li class="page-item" th:if="${currentPage > 2}">
-                                <a class="page-link"
-                                   th:href="@{/dashboards/loyers-montant(page=0, annee=${annee})}">1</a>
-                            </li>
-
-                            <li class="page-item disabled" th:if="${currentPage > 3}">
-                                <span class="page-link">...</span>
-                            </li>
-
-                            <li class="page-item"
-                                th:each="i : ${#numbers.sequence(
-                                    T(java.lang.Math).max(0, currentPage - 2),
-                                    T(java.lang.Math).min(totalPages - 1, currentPage + 2)
-                                )}"
-                                th:classappend="${i == currentPage} ? 'active'">
-                                <a class="page-link"
-                                   th:text="${i + 1}"
-                                   th:href="@{/dashboards/loyers-montant(page=${i}, annee=${annee})}"></a>
-                            </li>
-
-                            <li class="page-item disabled" th:if="${currentPage < totalPages - 4}">
-                                <span class="page-link">...</span>
-                            </li>
-
-                            <li class="page-item" th:if="${currentPage < totalPages - 3}">
-                                <a class="page-link"
-                                   th:text="${totalPages}"
-                                   th:href="@{/dashboards/loyers-montant(page=${totalPages - 1}, annee=${annee})}"></a>
-                            </li>
-
-                            <li class="page-item"
-                                th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
-                                <a class="page-link"
-                                   th:href="@{/dashboards/loyers-montant(page=${currentPage+1}, annee=${annee})}">&raquo;</a>
-                            </li>
-
-                        </ul>
-                    </div>
-
-                </div>
-            </fieldset>
+            <div class="legend">
+                <span><i class="dot" style="background:#86efac"></i>Payé</span>
+                <span><i class="dot" style="background:#fcd34d"></i>Paiement partiel</span>
+                <span><i class="dot" style="background:#fca5a5"></i>Impayé</span>
+            </div>
         </div>
 
-		<img id="logoPdf" th:src="@{/images/massi_logo.png}" alt="" style="display:none">
-		
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <div class="pager">
+            <ul class="pagination" id="pagination"></ul>
+        </div>
 
-        <!-- Génération PDF côté navigateur -->
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    </div>
 
-        <script>
-            $(document).ready(function () {
-                $('#bailleurSelect').select2({
-                    placeholder: '-- Tous les bailleurs --',
-                    allowClear: true,
-                    width: '100%',
-                    minimumResultsForSearch: 0
-                });
+    <img id="logoPdf" th:src="@{/images/massi_logo.png}" alt="" style="display:none">
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#bailleurSelect').select2({
+                placeholder: '-- Tous les bailleurs --',
+                allowClear: true,
+                width: '100%',
+                minimumResultsForSearch: 0
             });
-        </script>
-
-        <script th:inline="none">
-        	document.addEventListener("DOMContentLoaded", function () {
-
-            const searchInput   = document.getElementById("searchInput");
-            const anneeInput    = document.getElementById("anneeInput");
-            const bailleurSelect= document.getElementById("bailleurSelect");
-            const tbody         = document.getElementById("loyannTableBody");
-            const pagination    = document.getElementById("pagination");
-            const tfoot         = document.querySelector("tfoot");
-            const btnExportPdf  = document.getElementById("btnExportPdf");
-            const anneeLabel    = document.getElementById("anneeLabel");
-
-            const SEARCH_URL = "/immobilier/dashboards/loyers-montant/search";
-
-            // clé JSON + libellé de chaque mois
-            const MOIS = [
-                ["jan", "Jan"],  ["fev", "Fév"],  ["mar", "Mar"],  ["avr", "Avr"],
-                ["mai", "Mai"],  ["jui", "Juin"], ["jul", "Juil"], ["aou", "Août"],
-                ["sep", "Sep"],  ["oct", "Oct"],  ["nov", "Nov"],  ["dec", "Déc"]
-            ];
-
-            let timeout = null;
-
-            // ---------- utilitaires ----------
-            function esc(s) {
-                return String(s ?? "")
-                    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-            }
-
-            // Retire le préfixe "Locataire:" et le suffixe "- Bailleur: ..."
-            function cleanName(s) {
-                return String(s ?? "")
-                    .replace(/^\s*Locataire\s*:\s*/i, "")
-                    .replace(/\s*-\s*Bailleur\s*:.*$/i, "")
-                    .trim();
-            }
-
-            // espaces insécables fins (fr-FR) -> espace normal (sinon illisible dans jsPDF)
-            function pdfText(v) {
-                return String(v ?? "0").replace(/[\u202F\u00A0]/g, " ");
-            }
-
-            function formatNumber(value) {
-                if (value === null || value === undefined || value === "") return "0";
-                const n = Number(value.toString().replace(/\s/g, "").replace(/,/g, ""));
-                return isNaN(n) ? "0" : n.toLocaleString("fr-FR");
-            }
-
-			// Lit le logo affiché (caché) et le convertit pour jsPDF
-			function getLogo() {
-			    const img = document.getElementById("logoPdf");
-			    if (!img || !img.complete || !img.naturalWidth) return null;
-			    const canvas = document.createElement("canvas");
-			    canvas.width = img.naturalWidth;
-			    canvas.height = img.naturalHeight;
-			    canvas.getContext("2d").drawImage(img, 0, 0);
-			    return { data: canvas.toDataURL("image/png"), w: img.naturalWidth, h: img.naturalHeight };
-			}
-			
-            function buildUrl(page) {
-                return SEARCH_URL
-                    + "?annee=" + encodeURIComponent(anneeInput.value)
-                    + "&search=" + encodeURIComponent(searchInput.value || "")
-                    + "&bailleurId=" + encodeURIComponent(bailleurSelect.value || "")
-                    + "&page=" + page;
-            }
-
-            function setExportEnabled(enabled) {
-                btnExportPdf.classList.toggle("disabled", !enabled);
-                if (enabled) btnExportPdf.removeAttribute("aria-disabled");
-                else btnExportPdf.setAttribute("aria-disabled", "true");
-            }
-
-            // ---------- chargement des données ----------
-            function loadData(page = 0) {
-
-                const annee = anneeInput.value;
-                if (!annee) return;
-                if (anneeLabel) anneeLabel.textContent = annee;
-
-                fetch(buildUrl(page))
-                    .then(res => res.json())
-                    .then(data => {
-
-                        tbody.innerHTML = "";
-                        const content = data.content || [];
-
-                        if (content.length === 0) {
-                            tbody.innerHTML = `
-                                <tr>
-                                    <td colspan="15" class="text-center text-danger">
-                                        Aucun résultat trouvé
-                                    </td>
-                                </tr>`;
-                            pagination.innerHTML = "";
-                            tfoot.style.display = "none";
-                            setExportEnabled(false);
-                            return;
-                        }
-
-                        tfoot.style.display = "";
-                        setExportEnabled(true);
-
-                        content.forEach(row => {
-                            const tr = document.createElement("tr");
-                            const tip = [row.locataire, row.bailleur].filter(Boolean).join(" - ");
-
-                            let cells = `
-                                <td class="locataire" data-bs-toggle="tooltip" title="${esc(tip)}">
-                                    <span class="cell-content">${esc(row.locataireCourt)}</span>
-                                </td>
-                                <td class="amount">${esc(row.loyerFormatted ?? "0")}</td>`;
-
-                            MOIS.forEach(([k]) => {
-                                cells += `<td class="amount ${row[k + "Paid"] ? "paid" : "not-paid"}">`
-                                       + `${esc(row[k + "Formatted"] ?? "0")}</td>`;
-                            });
-
-                            cells += `<td class="total-col">${esc(row.totalFormatted ?? "0")}</td>`;
-
-                            tr.innerHTML = cells;
-                            tbody.appendChild(tr);
-                        });
-
-                        initTooltips();
-                        buildPagination(data);
-
-                        // Ligne des totaux
-                        const t = data.totals;
-                        if (t) {
-                            let foot = `<tr><th colspan="2" style="text-align:right;">Total</th>`;
-                            for (let i = 1; i <= 12; i++) foot += `<th>${formatNumber(t["m" + i])}</th>`;
-                            foot += `<th><b>${formatNumber(t.total)}</b></th></tr>`;
-                            tfoot.innerHTML = foot;
-                        }
-                    })
-                    .catch(err => console.error("Erreur:", err));
-            }
-
-            function initTooltips() {
-                if (!window.bootstrap || !bootstrap.Tooltip) return;
-                document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
-                    bootstrap.Tooltip.getOrCreateInstance(el);
-                });
-            }
-
-            // ---------- filtres ----------
-            searchInput.addEventListener("input", function () {
-                clearTimeout(timeout);
-                timeout = setTimeout(() => loadData(0), 500);
-            });
-
-            anneeInput.addEventListener("change", () => loadData(0));
-
-            $('#bailleurSelect').on('change', () => loadData(0));
-
-            // ---------- pagination ----------
-            function buildPagination(data) {
-
-                pagination.innerHTML = "";
-
-                const page = data.page ?? 0;
-                const totalPages = data.totalPages ?? 0;
-                if (totalPages <= 1) return;
-
-                const start = Math.max(0, page - 2);
-                const end = Math.min(totalPages - 1, page + 2);
-                let html = "";
-
-                html += `<li class="page-item ${page === 0 ? "disabled" : ""}">
-                            <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a></li>`;
-
-                if (start > 0)
-                    html += `<li class="page-item"><a class="page-link" href="#" data-page="0">1</a></li>`;
-                if (start > 1)
-                    html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
-
-                for (let i = start; i <= end; i++) {
-                    html += `<li class="page-item ${i === page ? "active" : ""}">
-                                <a class="page-link" href="#" data-page="${i}">${i + 1}</a></li>`;
-                }
-
-                if (end < totalPages - 2)
-                    html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
-                if (end < totalPages - 1)
-                    html += `<li class="page-item"><a class="page-link" href="#" data-page="${totalPages - 1}">${totalPages}</a></li>`;
-
-                html += `<li class="page-item ${page === totalPages - 1 ? "disabled" : ""}">
-                            <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a></li>`;
-
-                pagination.innerHTML = html;
-
-                pagination.querySelectorAll("a").forEach(link => {
-                    link.addEventListener("click", function (e) {
-                        e.preventDefault();
-                        const p = parseInt(this.dataset.page);
-                        if (!isNaN(p)) loadData(p);
-                    });
-                });
-            }
-
-            // ---------- EXPORT PDF (côté navigateur) ----------
-            async function exportPdf() {
-
-                // récupère TOUTES les pages du résultat filtré
-                let rows = [], totals = null, p = 0, totalPages = 1;
-                do {
-                    const res = await fetch(buildUrl(p));
-                    const data = await res.json();
-                    rows = rows.concat(data.content || []);
-                    totals = data.totals || totals;
-                    totalPages = data.totalPages ?? 1;
-                    p++;
-                } while (p < totalPages);
-
-                if (rows.length === 0) return;
-
-                const { jsPDF } = window.jspdf;
-                const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
-                const pageW = doc.internal.pageSize.getWidth();
-
-				// Logo en haut à gauche
-				const logo = getLogo();
-				let logoBottom = 0;
-				if (logo) {
-				    const logoW = 45;                      // largeur en mm
-				    const logoH = logoW * logo.h / logo.w; // hauteur proportionnelle
-				    doc.addImage(logo.data, "PNG", 10, 8, logoW, logoH);
-				    logoBottom = 8 + logoH;
-				}
-				
-                const annee = anneeInput.value;
-                const bailleurNom = bailleurSelect.value
-                    ? $("#bailleurSelect option:selected").text().trim()
-                    : "";
-                const search = (searchInput.value || "").trim();
-
-                // Titres
-                doc.setFont("helvetica", "bold");
-                doc.setFontSize(14);
-                doc.text("TABLEAU DES LOYERS - " + annee, pageW / 2, 14, { align: "center" });
-
-                doc.setFont("helvetica", "normal");
-                doc.setFontSize(11);
-                let y = 21;
-                if (bailleurNom) {
-                    doc.text("Bailleur : " + bailleurNom, pageW / 2, y, { align: "center" });
-                    y += 6;
-                }
-                if (search) {
-                    doc.setFontSize(9);
-                    doc.text("Recherche : " + search, pageW / 2, y, { align: "center" });
-                    y += 5;
-                }
-
-                // Tableau
-                const head = [["Locataire", "Loyer", ...MOIS.map(m => m[1]), "Total"]];
-
-                const body = rows.map(r => [
-                    pdfText(cleanName(r.locataire || r.locataireCourt)),
-                    pdfText(r.loyerFormatted ?? "0"),
-                    ...MOIS.map(([k]) => pdfText(r[k + "Formatted"] ?? "0")),
-                    pdfText(r.totalFormatted ?? "0")
-                ]);
-
-                const foot = totals ? [[
-                    { content: "TOTAL", colSpan: 2, styles: { halign: "right" } },
-                    ...Array.from({ length: 12 }, (_, i) => pdfText(formatNumber(totals["m" + (i + 1)]))),
-                    pdfText(formatNumber(totals.total))
-                ]] : undefined;
-
-                const columnStyles = { 0: { halign: "left", cellWidth: 50 }, 1: { cellWidth: 20 }, 14: { cellWidth: 22 } };
-                for (let i = 1; i <= 14; i++) {
-                    columnStyles[i] = Object.assign({ halign: "right" }, columnStyles[i]);
-                }
-
-                doc.autoTable({
-                    //startY: y + 2,
-					startY: Math.max(y + 2, logoBottom + 4),
-                    head: head,
-                    body: body,
-                    foot: foot,
-                    showFoot: "lastPage",
-                    theme: "grid",
-                    margin: { left: 10, right: 10, bottom: 14 },
-                    styles: { font: "helvetica", fontSize: 8, cellPadding: 2, lineColor: [150, 150, 150], lineWidth: 0.2, overflow: "ellipsize" },
-                    headStyles: { fillColor: [212, 232, 220], textColor: 20, fontStyle: "bold", halign: "center" },
-                    //footStyles: { fillColor: [226, 227, 229], textColor: 20, fontStyle: "bold" },
-					footStyles: { fillColor: [226, 227, 229], textColor: 20, fontStyle: "bold", halign: "right" },
-                    columnStyles: columnStyles,
-                    didParseCell: function (d) {
-                        // colonnes 2..13 = mois : vert si payé, rouge sinon
-                        if (d.section === "body" && d.column.index >= 2 && d.column.index <= 13) {
-                            const key = MOIS[d.column.index - 2][0];
-                            const paid = rows[d.row.index][key + "Paid"];
-                            d.cell.styles.fillColor = paid ? [212, 237, 218] : [248, 215, 218];
-                            d.cell.styles.textColor = paid ? [21, 87, 36] : [114, 28, 36];
-                        }
-                        if (d.section === "body" && d.column.index === 14) {
-                            d.cell.styles.fontStyle = "bold";
-                        }
-                        if (d.section === "head") {
-                            d.cell.styles.halign = d.column.index === 0 ? "left" : "center";
-                        }
-                    },
-                    didDrawPage: function () {
-                        doc.setFontSize(8);
-                        doc.setTextColor(100);
-                        doc.text("Page " + doc.internal.getNumberOfPages(),
-                                 pageW - 10, doc.internal.pageSize.getHeight() - 6, { align: "right" });
-                        doc.setTextColor(0);
-                    }
-                });
-
-                const nom = "loyers_" + annee + (bailleurNom ? "_" + bailleurNom.replace(/\s+/g, "_") : "") + ".pdf";
-                doc.save(nom);
-            }
-
-            btnExportPdf.addEventListener("click", async function (e) {
-                e.preventDefault();
-                if (btnExportPdf.classList.contains("disabled")) return;
-
-                setExportEnabled(false);
-                try {
-                    await exportPdf();
-                } catch (err) {
-                    console.error("Erreur export PDF :", err);
-                    alert("Erreur lors de la génération du PDF.");
-                } finally {
-                    setExportEnabled(true);
-                }
-            });
-
-            // ---------- INIT ----------
-            loadData(0);
         });
-        </script>
+    </script>
 
-    </section>
+    <script th:inline="none">
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const searchInput    = document.getElementById("searchInput");
+        const anneeInput     = document.getElementById("anneeInput");
+        const bailleurSelect = document.getElementById("bailleurSelect");
+        const tbody          = document.getElementById("loyannTableBody");
+        const pagination     = document.getElementById("pagination");
+        const tfoot          = document.querySelector(".dash tfoot");
+        const btnExportPdf   = document.getElementById("btnExportPdf");
+        const anneeLabel     = document.getElementById("anneeLabel");
+
+        const kpiTotal    = document.getElementById("kpiTotal");
+        const kpiBest     = document.getElementById("kpiBest");
+        const kpiBestNote = document.getElementById("kpiBestNote");
+        const kpiCount    = document.getElementById("kpiCount");
+
+        const SEARCH_URL = "/immobilier/dashboards/loyers-montant/search";
+
+        const MOIS = [
+            ["jan", "Jan"],  ["fev", "Fév"],  ["mar", "Mar"],  ["avr", "Avr"],
+            ["mai", "Mai"],  ["jui", "Juin"], ["jul", "Juil"], ["aou", "Août"],
+            ["sep", "Sep"],  ["oct", "Oct"],  ["nov", "Nov"],  ["dec", "Déc"]
+        ];
+
+        let timeout = null;
+        let requestId = 0;
+
+        // ---------- utilitaires ----------
+        function esc(s) {
+            return String(s ?? "")
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        // Retire "Locataire:" et "- Bailleur: ..."
+        function cleanName(s) {
+            return String(s ?? "")
+                .replace(/^\s*Locataire\s*:\s*/i, "")
+                .replace(/\s*-\s*Bailleur\s*:.*$/i, "")
+                .trim();
+        }
+
+        // Extrait le bailleur : champ dédié sinon texte "- Bailleur: ..."
+        function bailleurOf(row) {
+            const direct = String(row.bailleur ?? "").replace(/^\s*Bailleur\s*:\s*/i, "").trim();
+            if (direct) return direct;
+            const m = String(row.locataire ?? row.locataireCourt ?? "").match(/Bailleur\s*:\s*(.*)$/i);
+            return m ? m[1].trim() : "";
+        }
+
+        function initials(name) {
+            const parts = name.split(/\s+/).filter(Boolean);
+            return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+        }
+
+        function pdfText(v) {
+            return String(v ?? "0").replace(/[\u202F\u00A0]/g, " ");
+        }
+
+        function formatNumber(value) {
+            if (value === null || value === undefined || value === "") return "0";
+            const n = Number(value.toString().replace(/\s/g, "").replace(/,/g, ""));
+            return isNaN(n) ? "0" : n.toLocaleString("fr-FR");
+        }
+
+        // "0" / "0 " / "" -> true
+        function isZero(txt) {
+            const digits = String(txt ?? "").replace(/\D/g, "");
+            return digits === "" || Number(digits) === 0;
+        }
+
+        function getLogo() {
+            const img = document.getElementById("logoPdf");
+            if (!img || !img.complete || !img.naturalWidth) return null;
+            const canvas = document.createElement("canvas");
+            canvas.width = img.naturalWidth;
+            canvas.height = img.naturalHeight;
+            canvas.getContext("2d").drawImage(img, 0, 0);
+            return { data: canvas.toDataURL("image/png"), w: img.naturalWidth, h: img.naturalHeight };
+        }
+
+        function buildUrl(page) {
+            return SEARCH_URL
+                + "?annee=" + encodeURIComponent(anneeInput.value)
+                + "&search=" + encodeURIComponent(searchInput.value || "")
+                + "&bailleurId=" + encodeURIComponent(bailleurSelect.value || "")
+                + "&page=" + page;
+        }
+
+        function setExportEnabled(enabled) {
+            btnExportPdf.classList.toggle("disabled", !enabled);
+            if (enabled) btnExportPdf.removeAttribute("aria-disabled");
+            else btnExportPdf.setAttribute("aria-disabled", "true");
+        }
+
+        function stateRow(html, cls) {
+            tbody.innerHTML = `<tr class="state-row"><td colspan="15" class="${cls || ""}">${html}</td></tr>`;
+        }
+
+        // ---------- cartes KPI ----------
+        function updateKpis(data) {
+            const t = data.totals;
+            kpiTotal.textContent = t ? formatNumber(t.total) : "-";
+
+            if (t) {
+                let best = 0, bestVal = -1;
+                for (let i = 1; i <= 12; i++) {
+                    const v = Number(String(t["m" + i] ?? 0).replace(/\s/g, "")) || 0;
+                    if (v > bestVal) { bestVal = v; best = i; }
+                }
+                if (bestVal > 0) {
+                    kpiBest.textContent = MOIS[best - 1][1];
+                    kpiBestNote.textContent = formatNumber(bestVal) + " FCFA";
+                } else {
+                    kpiBest.textContent = "-";
+                    kpiBestNote.innerHTML = "&nbsp;";
+                }
+            }
+
+            const count = data.totalElements ?? data.total ?? null;
+            kpiCount.textContent = count !== null ? formatNumber(count) : "-";
+        }
+
+        // ---------- ligne du tableau ----------
+        function buildRow(row) {
+            const name = cleanName(row.locataire || row.locataireCourt);
+            const bail = bailleurOf(row);
+            const tip  = [name, bail].filter(Boolean).join(" - Bailleur : ");
+
+            let cells = `
+                <td title="${esc(tip)}">
+                    <div class="tenant">
+                        <div class="avatar">${esc(initials(name))}</div>
+                        <div class="tenant-txt">
+                            <div class="tenant-name">${esc(name)}</div>
+                            ${bail ? `<div class="tenant-sub">${esc(bail)}</div>` : ""}
+                        </div>
+                    </div>
+                </td>
+                <td class="loyer-col">${esc(row.loyerFormatted ?? "0")}</td>`;
+
+            MOIS.forEach(([k]) => {
+                const txt  = row[k + "Formatted"] ?? "0";
+                const paid = !!row[k + "Paid"];
+                const cls  = paid ? "paid" : (isZero(txt) ? "unpaid" : "partial");
+                const shown = (!paid && isZero(txt)) ? "–" : txt;
+                cells += `<td class="m"><span class="pill ${cls}">${esc(shown)}</span></td>`;
+            });
+
+            cells += `<td class="total-col">${esc(row.totalFormatted ?? "0")}</td>`;
+            return `<tr>${cells}</tr>`;
+        }
+
+        // ---------- chargement ----------
+        async function loadData(page = 0) {
+
+            const annee = anneeInput.value;
+            if (!annee) return;
+            if (anneeLabel) anneeLabel.textContent = annee;
+
+            const myId = ++requestId;
+            stateRow(`<div class="spinner-border spinner-border-sm text-success me-2"></div>Chargement...`);
+
+            try {
+                const res = await fetch(buildUrl(page), {
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                });
+                if (!res.ok) throw new Error("Erreur HTTP " + res.status);
+
+                const data = await res.json();
+                if (myId !== requestId) return;
+
+                const content = data.content || [];
+                updateKpis(data);
+
+                if (content.length === 0) {
+                    stateRow(`<i class="bi bi-inbox fs-3 d-block mb-1"></i>Aucun résultat trouvé`);
+                    pagination.innerHTML = "";
+                    tfoot.style.display = "none";
+                    setExportEnabled(false);
+                    return;
+                }
+
+                setExportEnabled(true);
+                tbody.innerHTML = content.map(buildRow).join("");
+
+                const t = data.totals;
+                if (t) {
+                    let foot = `<tr><th colspan="2" style="text-align:right;">Total</th>`;
+                    for (let i = 1; i <= 12; i++) foot += `<th>${formatNumber(t["m" + i])}</th>`;
+                    foot += `<th>${formatNumber(t.total)}</th></tr>`;
+                    tfoot.innerHTML = foot;
+                    tfoot.style.display = "";
+                } else {
+                    tfoot.style.display = "none";
+                }
+
+                buildPagination(data);
+
+            } catch (err) {
+                console.error("Erreur:", err);
+                if (myId !== requestId) return;
+                stateRow(`<i class="bi bi-exclamation-triangle me-1"></i>Erreur lors du chargement.`, "text-danger");
+                pagination.innerHTML = "";
+            }
+        }
+
+        // ---------- filtres ----------
+        searchInput.addEventListener("input", function () {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => loadData(0), 500);
+        });
+        anneeInput.addEventListener("change", () => loadData(0));
+        $('#bailleurSelect').on('change', () => loadData(0));
+
+        // ---------- pagination ----------
+        function buildPagination(data) {
+
+            const page = data.page ?? 0;
+            const totalPages = data.totalPages ?? 0;
+
+            if (totalPages <= 1) { pagination.innerHTML = ""; return; }
+
+            const start = Math.max(0, page - 2);
+            const end = Math.min(totalPages - 1, page + 2);
+            let html = "";
+
+            html += `<li class="page-item ${page === 0 ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a></li>`;
+
+            if (start > 0)
+                html += `<li class="page-item"><a class="page-link" href="#" data-page="0">1</a></li>`;
+            if (start > 1)
+                html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+
+            for (let i = start; i <= end; i++) {
+                html += `<li class="page-item ${i === page ? "active" : ""}">
+                            <a class="page-link" href="#" data-page="${i}">${i + 1}</a></li>`;
+            }
+
+            if (end < totalPages - 2)
+                html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            if (end < totalPages - 1)
+                html += `<li class="page-item"><a class="page-link" href="#" data-page="${totalPages - 1}">${totalPages}</a></li>`;
+
+            html += `<li class="page-item ${page === totalPages - 1 ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a></li>`;
+
+            pagination.innerHTML = html;
+        }
+
+        // un seul listener (délégation)
+        pagination.addEventListener("click", function (e) {
+            const link = e.target.closest("a[data-page]");
+            if (!link) return;
+            e.preventDefault();
+            const li = link.closest(".page-item");
+            if (li && (li.classList.contains("disabled") || li.classList.contains("active"))) return;
+            const p = parseInt(link.dataset.page, 10);
+            if (!Number.isNaN(p) && p >= 0) loadData(p);
+        });
+
+        // ---------- EXPORT PDF (inchangé) ----------
+        async function exportPdf() {
+
+            let rows = [], totals = null, p = 0, totalPages = 1;
+            do {
+                const res = await fetch(buildUrl(p));
+                const data = await res.json();
+                rows = rows.concat(data.content || []);
+                totals = data.totals || totals;
+                totalPages = data.totalPages ?? 1;
+                p++;
+            } while (p < totalPages);
+
+            if (rows.length === 0) return;
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+            const pageW = doc.internal.pageSize.getWidth();
+
+            const logo = getLogo();
+            let logoBottom = 0;
+            if (logo) {
+                const logoW = 45;
+                const logoH = logoW * logo.h / logo.w;
+                doc.addImage(logo.data, "PNG", 10, 8, logoW, logoH);
+                logoBottom = 8 + logoH;
+            }
+
+            const annee = anneeInput.value;
+            const bailleurNom = bailleurSelect.value
+                ? $("#bailleurSelect option:selected").text().trim()
+                : "";
+            const search = (searchInput.value || "").trim();
+
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text("TABLEAU DES LOYERS - " + annee, pageW / 2, 14, { align: "center" });
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(11);
+            let y = 21;
+            if (bailleurNom) {
+                doc.text("Bailleur : " + bailleurNom, pageW / 2, y, { align: "center" });
+                y += 6;
+            }
+            if (search) {
+                doc.setFontSize(9);
+                doc.text("Recherche : " + search, pageW / 2, y, { align: "center" });
+                y += 5;
+            }
+
+            const head = [["Locataire", "Loyer", ...MOIS.map(m => m[1]), "Total"]];
+
+            const body = rows.map(r => [
+                pdfText(cleanName(r.locataire || r.locataireCourt)),
+                pdfText(r.loyerFormatted ?? "0"),
+                ...MOIS.map(([k]) => pdfText(r[k + "Formatted"] ?? "0")),
+                pdfText(r.totalFormatted ?? "0")
+            ]);
+
+            const foot = totals ? [[
+                { content: "TOTAL", colSpan: 2, styles: { halign: "right" } },
+                ...Array.from({ length: 12 }, (_, i) => pdfText(formatNumber(totals["m" + (i + 1)]))),
+                pdfText(formatNumber(totals.total))
+            ]] : undefined;
+
+            const columnStyles = { 0: { halign: "left", cellWidth: 50 }, 1: { cellWidth: 20 }, 14: { cellWidth: 22 } };
+            for (let i = 1; i <= 14; i++) {
+                columnStyles[i] = Object.assign({ halign: "right" }, columnStyles[i]);
+            }
+
+            doc.autoTable({
+                startY: Math.max(y + 2, logoBottom + 4),
+                head: head,
+                body: body,
+                foot: foot,
+                showFoot: "lastPage",
+                theme: "grid",
+                margin: { left: 10, right: 10, bottom: 14 },
+                styles: { font: "helvetica", fontSize: 8, cellPadding: 2, lineColor: [150, 150, 150], lineWidth: 0.2, overflow: "ellipsize" },
+                headStyles: { fillColor: [212, 232, 220], textColor: 20, fontStyle: "bold", halign: "center" },
+                footStyles: { fillColor: [226, 227, 229], textColor: 20, fontStyle: "bold", halign: "right" },
+                columnStyles: columnStyles,
+                didParseCell: function (d) {
+                    if (d.section === "body" && d.column.index >= 2 && d.column.index <= 13) {
+                        const key = MOIS[d.column.index - 2][0];
+                        const paid = rows[d.row.index][key + "Paid"];
+                        d.cell.styles.fillColor = paid ? [212, 237, 218] : [248, 215, 218];
+                        d.cell.styles.textColor = paid ? [21, 87, 36] : [114, 28, 36];
+                    }
+                    if (d.section === "body" && d.column.index === 14) {
+                        d.cell.styles.fontStyle = "bold";
+                    }
+                    if (d.section === "head") {
+                        d.cell.styles.halign = d.column.index === 0 ? "left" : "center";
+                    }
+                },
+                didDrawPage: function () {
+                    doc.setFontSize(8);
+                    doc.setTextColor(100);
+                    doc.text("Page " + doc.internal.getNumberOfPages(),
+                             pageW - 10, doc.internal.pageSize.getHeight() - 6, { align: "right" });
+                    doc.setTextColor(0);
+                }
+            });
+
+            const nom = "loyers_" + annee + (bailleurNom ? "_" + bailleurNom.replace(/\s+/g, "_") : "") + ".pdf";
+            doc.save(nom);
+        }
+
+        btnExportPdf.addEventListener("click", async function (e) {
+            e.preventDefault();
+            if (btnExportPdf.classList.contains("disabled")) return;
+
+            setExportEnabled(false);
+            try {
+                await exportPdf();
+            } catch (err) {
+                console.error("Erreur export PDF :", err);
+                alert("Erreur lors de la génération du PDF.");
+            } finally {
+                setExportEnabled(true);
+            }
+        });
+
+        // ---------- INIT ----------
+        loadData(0);
+    });
+    </script>
+
+</section>
 </body>
 </html>

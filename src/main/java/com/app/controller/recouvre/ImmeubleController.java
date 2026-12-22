@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import com.app.controller.common.Routes;
@@ -59,6 +59,7 @@ public class ImmeubleController{
         this.appartementService = appartementService;
     }
 
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).PATRIMOINE)")
     @GetMapping
     public String listImmeubles(            
             @RequestParam(defaultValue = "0") int page,
@@ -77,6 +78,7 @@ public class ImmeubleController{
     
     
  // FORMULAIRE CREATION
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).PATRIMOINE)")
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         ImmeubForm form = new ImmeubForm();
@@ -90,6 +92,7 @@ public class ImmeubleController{
     }
     
     // FORMULAIRE EDIT
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).PATRIMOINE)")
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable Integer id, Model model, RedirectAttributes redirectAttributes) {
         Immeuble immeuble = service.findByIdAppartements(id).orElse(null);
@@ -119,7 +122,7 @@ public class ImmeubleController{
         return "bailleur/patrimoine/form";
     }
     
-    
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).PATRIMOINE) or @auth.canEdit(T(com.app.security.Menus).PATRIMOINE)")
     @PostMapping("/save")
     public String saveImmeuble(@ModelAttribute ImmeubForm form,
                                BindingResult result,
@@ -166,159 +169,10 @@ public class ImmeubleController{
 
         return "redirect:" + Routes.ROUTE_IMMEUB;
     }
-    
-    /*@PostMapping("/save")
-    @Transactional
-    public String saveImmeuble(@ModelAttribute ImmeubForm immeubForm,
-                               BindingResult result,
-                               RedirectAttributes redirectAttributes) {
 
-        Immeuble formImmeuble = immeubForm.getImmeuble();
-        if (formImmeuble == null) {
-            redirectAttributes.addFlashAttribute("error", "Erreur formulaire : immeuble manquant");
-            return "redirect:" + Routes.ROUTE_IMMEUB + "/create";
-        }
-
-        boolean isNew = (formImmeuble.getId() == null);
-
-        // 🔹 Charger l'entité existante si update
-        Immeuble immeuble = isNew
-                ? formImmeuble
-                : service.findById(formImmeuble.getId())
-                         .orElseThrow(() -> new RuntimeException("Immeuble introuvable"));
-
-        // =========================
-        // 🔹 Champs simples
-        // =========================
-        immeuble.setNomImmeuble(formImmeuble.getNomImmeuble());
-        immeuble.setAdresse(formImmeuble.getAdresse());
-        immeuble.setAnneeConstruction(formImmeuble.getAnneeConstruction());
-        immeuble.setNombreEtages(formImmeuble.getNombreEtages());
-        immeuble.setCodeImmeuble(formImmeuble.getCodeImmeuble());
-        immeuble.setNumeroTitreFoncier(formImmeuble.getNumeroTitreFoncier());
-        // TODO: ajouter les autres champs simples
-
-        // =========================
-        // 🔹 Bailleur et Utilisateur (ManyToOne)
-        // =========================
-        if (formImmeuble.getBailleur() != null && formImmeuble.getBailleur().getId() != null) {
-            immeuble.setBailleur(
-                bailleurService.findById(formImmeuble.getBailleur().getId())
-                        .orElseThrow(() -> new RuntimeException("Bailleur introuvable"))
-            );
-        }
-
-        if (formImmeuble.getUtilisateur() != null && formImmeuble.getUtilisateur().getId() != null) {
-            immeuble.setUtilisateur(
-                utilisateurService.findById(formImmeuble.getUtilisateur().getId())
-                        .orElseThrow(() -> new RuntimeException("Utilisateur introuvable"))
-            );
-        }
-
-        // =========================
-        // 🔹 Gestion des appartements (robuste)
-        // =========================
-        List<Appartement> submittedApps = immeubForm.getAppartements() != null
-                ? immeubForm.getAppartements()
-                : new ArrayList<>();
-
-        // 1️⃣ Supprimer les appartements retirés
-        if (!isNew) {
-            List<Appartement> toRemove = new ArrayList<>();
-            for (Appartement existingApp : immeuble.getAppartements()) {
-                boolean stillExists = submittedApps.stream()
-                        .anyMatch(a -> a.getId() != null && a.getId().equals(existingApp.getId()));
-                if (!stillExists) {
-                    toRemove.add(existingApp);
-                }
-            }
-            toRemove.forEach(immeuble.getAppartements()::remove);
-        }
-
-        // 2️⃣ Ajouter ou mettre à jour les appartements soumis
-        for (Appartement app : submittedApps) {
-            app.setImmeuble(immeuble);
-
-            if (app.getId() != null) {
-                // update existant
-                immeuble.getAppartements().stream()
-                    .filter(existing -> existing.getId().equals(app.getId()))
-                    .findFirst()
-                    .ifPresent(existing -> {
-                        existing.setNumAppart(app.getNumAppart());
-                        existing.setLoyerMensuel(app.getLoyerMensuel());
-                        existing.setLibelle(app.getLibelle());
-                    });
-
-            } else {
-                // nouveau
-                immeuble.getAppartements().add(app);
-            }
-        }
-        
-        
-        service.saveImmeubleWithAppartement(immeuble);
-
-        redirectAttributes.addFlashAttribute("successMessage",
-                isNew ? "Enregistrement réussi" : "Modification réussie");
-
-        return "redirect:" + Routes.ROUTE_IMMEUB;
-    }    */
-    
-    
-    
-    
-   /* @PostMapping("/save")
-    public String saveImmeuble(@ModelAttribute ImmeubForm immeubForm,
-                               BindingResult result,
-                               RedirectAttributes redirectAttributes) {
-
-        Immeuble immeuble = immeubForm.getImmeuble();
-        if (immeuble == null) {
-            redirectAttributes.addFlashAttribute("error", "Erreur formulaire : immeuble manquant");
-            return "redirect:" + Routes.ROUTE_IMMEUB + "/create";
-        }
-
-        boolean isNew = (immeuble.getId() == null);
-
-        // 🔹 Charger Bailleur complet si ID sélectionné
-        if (immeuble.getBailleur() != null && immeuble.getBailleur().getId() != null) {
-            immeuble.setBailleur(
-                    bailleurService.findById(immeuble.getBailleur().getId())
-                            .orElseThrow(() -> new IllegalArgumentException("Bailleur introuvable"))
-            );
-        }
-
-        // 🔹 Charger Utilisateur complet si ID sélectionné
-        if (immeuble.getUtilisateur() != null && immeuble.getUtilisateur().getId() != null) {
-            immeuble.setUtilisateur(
-                    utilisateurService.findById(immeuble.getUtilisateur().getId())
-                            .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable"))
-            );
-        }
-
-        // 🔹 Lier les appartements
-        List<Appartement> appartements = immeubForm.getAppartements();
-        if (appartements != null) {
-            appartements.forEach(app -> app.setImmeuble(immeuble));
-            immeuble.setAppartements(appartements);
-        }
-
-        // 🔹 Sauvegarde
-        service.save(immeuble);
-
-        String successMessage = messageSource.getMessage(
-                isNew ? "success.enregistrement" : "success.modification",
-                null,
-                LocaleContextHolder.getLocale()
-        );
-        redirectAttributes.addFlashAttribute("successMessage", successMessage);
-
-        return "redirect:" + Routes.ROUTE_IMMEUB;
-    }*/
-   
     
     // SUPPRESSION
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).PATRIMOINE)")
     @GetMapping("/delete/{id}")
     public String deleteImmeub(@PathVariable("id") Integer id, RedirectAttributes redirectAttrs) {
         service.delete(id);
@@ -328,43 +182,7 @@ public class ImmeubleController{
         return "redirect:" + Routes.ROUTE_IMMEUB;
     }
     
-       
-    /*@GetMapping(value = "/api/appartements", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public Map<String, Object> searchAppartement(
-            @RequestParam String term,
-            @RequestParam(required = false) Integer currentId) {
-
-    	if (term == null || term.trim().isEmpty()) {
-            return Map.of("results", List.of());
-        }
-
-        Page<Appartement> page =
-                appartementService.searchForAppartement(
-                		term, 
-                		currentId, 
-                		PageRequest.of(0, 50)
-                );
-
-        List<Map<String, Object>> results = page.getContent().stream()
-                .map(a -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("id", a.getId());
-                    m.put("text",
-                            a.getLibelle() +" - " +
-                            a.getImmeuble().getNomImmeuble() +" - "+ 
-                            a.getImmeuble().getBailleur().getNom()+" - "+
-                            a.getImmeuble().getBailleur().getPrenom()+" - "+a.getImmeuble().getAdresse()+
-                            " (" + a.getLoyerMensuel() + " F CFA)");
-                    m.put("libelle", a.getLibelle());   // ✅ AJOUTÉ
-                    m.put("loyerMensuel", a.getLoyerMensuel());
-                    return m;
-                })
-                .toList();
-
-        return Map.of("results", results);
-    }*/
-    
+ 
     @GetMapping(value = "/api/appartements", produces = MediaType.APPLICATION_JSON_VALUE)
 	@ResponseBody
 	public Map<String, Object> searchAppartement(

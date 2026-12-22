@@ -4,309 +4,349 @@
       layout:decorate="~{layout}">
 
 <body>
-    <!-- Fragment spécifique à cette page -->
-    <section layout:fragment="content">
+    <section layout:fragment="content" th:with="codeMenu='BAILLEUR_ENROLEMENT'">
+
         <div class="container my-2">
+
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h2>Gestion des bailleurs</h2>
-                <a th:href="@{/bailleurs/create}" class="btn btn-primary">Nouveau</a>				
+                <a th:href="@{/bailleurs/create}"
+                   th:if="${@auth.canCreate(codeMenu)}"
+                   class="btn btn-primary">
+                    Nouveau
+                </a>
             </div>
-			<hr style="border: 1px solid rgb(192, 192, 192);">
-			
-			<fieldset style="border: 1px solid #ccc; padding: 10px; border-radius: 10px;">
-						
-			<div class="row mb-3">
-			    <div class="col-md-4">
-			        <input type="text" id="searchInput"
-			               class="form-control"
-			               placeholder="Rechercher prénom, nom ou téléphone"
-			               autocomplete="off">
-			    </div>
-			</div>
-			
-			<div id="bailleurTable">				
-				<div id="loader" class="text-center my-3 d-none">
-				    <div class="spinner-border text-primary"></div>
-				    <div>Recherche en cours...</div>
-				</div>
-				
-               <table class="table ">
-                <thead class="table-success">
-                    <tr>
-                        <th>Prénom</th>
-                        <th>Nom</th>
-                        <th>Téléphone</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody id="bailleurTableBody">
-                    <!-- Boucle sur les bailleurs -->
-                    <tr th:each="bailleur : ${bailleursPage.content}">
-                        <td th:text="${bailleur.prenom}"></td>
-                        <td th:text="${bailleur.nom}"></td>
-                        <td th:text="${bailleur.cellulaire}"></td>
+
+            <hr style="border: 1px solid rgb(192, 192, 192);">
+
+            <fieldset style="border: 1px solid #ccc; padding: 10px; border-radius: 10px;">
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <input type="text" id="searchInput"
+                               class="form-control"
+                               placeholder="Rechercher prénom, nom ou téléphone"
+                               autocomplete="off">
+                    </div>
+                </div>
+
+                <div id="bailleurTable">
+
+                    <div id="loader" class="text-center my-3 d-none">
+                        <div class="spinner-border text-primary"></div>
+                        <div>Recherche en cours...</div>
+                    </div>
+
+                    <table class="table">
+                        <thead class="table-success">
+                        <tr>
+                            <th>Prénom</th>
+                            <th>Nom</th>
+                            <th>Téléphone</th>
+                            <th class="text-center"
+                                th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE')}">
+                                Actions
+                            </th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="bailleurTableBody">
+
+                        <tr th:each="bailleur : ${bailleursPage.content}">
+                            <td th:text="${bailleur.prenom}"></td>
+                            <td th:text="${bailleur.nom}"></td>
+                            <td th:text="${bailleur.cellulaire}"></td>
+                            <td th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE')}">
+                                <div class="dropdown">
+                                    <button class="btn" type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li th:if="${@auth.canEdit(codeMenu)}">
+                                            <a class="dropdown-item"
+                                               th:href="@{'/bailleurs/edit/' + ${bailleur.id}}">
+                                                Modifier
+                                            </a>
+                                        </li>
+                                        <li th:if="${@auth.canDelete(codeMenu)}">
+                                            <a class="dropdown-item del-btn"
+                                               th:href="@{'/bailleurs/delete/' + ${bailleur.id}}">
+                                                Supprimer
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(bailleursPage.content)}">
+                            <td colspan="4" class="text-center">Aucun bailleur trouvé.</td>
+                        </tr>
+
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex justify-content-center mt-3">
+                    <ul class="pagination" id="pagination"></ul>
+                </div>
+
+            </fieldset>
+        </div>
+
+        <!-- SweetAlert2 -->
+        <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+        <div th:if="${successMessage}" th:text="${successMessage}"
+             id="successMessage" style="display:none;"></div>
+
+        <script th:inline="javascript">
+        document.addEventListener("DOMContentLoaded", function () {
+
+            // =====================================================
+            // Données serveur (droits calculés côté Thymeleaf)
+            // =====================================================
+            const contextPath = /*[[@{/}]]*/ "/";
+            const canEdit     = /*[[${@auth.canEdit(codeMenu)}]]*/ false;
+            const canDelete   = /*[[${@auth.canDelete(codeMenu)}]]*/ false;
+            const canActions  = canEdit || canDelete;
+            const nbColonnes  = canActions ? 4 : 3;
+
+            // =====================================================
+            // Éléments
+            // =====================================================
+            const input = document.getElementById("searchInput");
+            const tableBody = document.getElementById("bailleurTableBody");
+            const loader = document.getElementById("loader");
+            const paginationContainer = document.getElementById("pagination");
+
+            let timeout = null;
+            let currentKeyword = "";
+            let requestId = 0;
+
+            // =====================================================
+            // Utilitaire : échappement HTML
+            // =====================================================
+            function esc(value) {
+                if (value === null || value === undefined) return "";
+                return String(value)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#39;");
+            }
+
+            // =====================================================
+            // Suppression avec confirmation (délégation d'événement)
+            // =====================================================
+            tableBody.addEventListener("click", function (e) {
+                const btn = e.target.closest(".del-btn");
+                if (!btn) return;
+
+                e.preventDefault();
+                const href = btn.href;
+
+                Swal.fire({
+                    title: "Confirmation",
+                    text: "Voulez-vous supprimer ce bailleur ?",
+                    icon: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "Oui",
+                    cancelButtonText: "Non"
+                }).then(result => {
+                    if (result.isConfirmed) {
+                        window.location.href = href;
+                    }
+                });
+            });
+
+            // =====================================================
+            // Message de succès (une seule fois, hors boucle)
+            // =====================================================
+            const successDiv = document.getElementById("successMessage");
+            if (successDiv && successDiv.textContent.trim() !== "") {
+                Swal.fire({
+                    icon: "success",
+                    title: "Succès !",
+                    text: successDiv.textContent.trim(),
+                    confirmButtonText: "OK"
+                });
+            }
+
+            // =====================================================
+            // Construction d'une ligne
+            // =====================================================
+            function buildRow(b) {
+
+                let actions = "";
+
+                if (canActions) {
+
+                    const id = encodeURIComponent(b.id);
+
+                    const editItem = canEdit
+                        ? `<li>
+                               <a class="dropdown-item"
+                                  href="${contextPath}bailleurs/edit/${id}">Modifier</a>
+                           </li>`
+                        : "";
+
+                    const deleteItem = canDelete
+                        ? `<li>
+                               <a class="dropdown-item del-btn"
+                                  href="${contextPath}bailleurs/delete/${id}">Supprimer</a>
+                           </li>`
+                        : "";
+
+                    actions = `
                         <td>
                             <div class="dropdown">
                                 <button class="btn" type="button" data-bs-toggle="dropdown">
                                     <i class="bi bi-three-dots-vertical"></i>
                                 </button>
                                 <ul class="dropdown-menu">
-                                    <li>
-                                        <a class="dropdown-item" th:href="@{'/bailleurs/edit/' + ${bailleur.id}}">
-                                            Modifier
-                                        </a>
-                                    </li>
-                                    <li>
-                                        <a class="dropdown-item del-btn" th:href="@{'/bailleurs/delete/' + ${bailleur.id}}">
-                                            Supprimer
-                                        </a>
-                                    </li>
+                                    ${editItem}
+                                    ${deleteItem}
                                 </ul>
                             </div>
-                        </td>
-                    </tr>
+                        </td>`;
+                }
 
-                    <!-- Message si aucun bailleur -->
-                    <tr th:if="${#lists.isEmpty(bailleursPage.content)}">
-                        <td colspan="4" class="text-center">Aucun bailleur trouvé.</td>
-                    </tr>
-                </tbody>
-            </table>
-	</div>
-	
-            <!-- Pagination -->
-			<div class="d-flex justify-content-center mt-3">
-			    <ul class="pagination" id="pagination"></ul>
-			</div>
-			
-			</fieldset>
-        </div>
-		
-		<!-- SweetAlert2 -->
-		    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-			
-			<div th:if="${successMessage}" th:text="${successMessage}" id="successMessage" style="display:none;"></div>
-					
-			<script>
-			document.addEventListener('DOMContentLoaded', function() {
-			    // Sélectionner tous les boutons réinitialiser
-			    document.querySelectorAll('.del-btn').forEach(btn => {
-			        btn.addEventListener('click', function(e) {
-			            e.preventDefault(); // empêcher le href="#"
+                return `
+                    <tr>
+                        <td>${esc(b.prenom)}</td>
+                        <td>${esc(b.nom)}</td>
+                        <td>${esc(b.cellulaire)}</td>
+                        ${actions}
+                    </tr>`;
+            }
 
-			            const href = this.href;
+            // =====================================================
+            // Chargement AJAX
+            // =====================================================
+            async function loadData(keyword, page = 0) {
 
-			            Swal.fire({
-			                title: 'Confirmation',
-			                text: "Voulez-vous supprimer ?",
-			                icon: 'warning',
-			                showCancelButton: true,
-			                confirmButtonText: 'Oui',
-			                cancelButtonText: 'Non'
-			            }).then((result) => {
-			                if (result.isConfirmed) {
-			                    // Redirection vers le controller
-			                    window.location.href = href;
-			                }
-			            });
-			        });
-				
-				// ==== AFFICHAGE DU MESSAGE SUCCÈS APRÈS ACTION ====
-				    const successDiv = document.getElementById('successMessage');
-				    if (successDiv && successDiv.textContent.trim() !== '') {
-				        const msg = successDiv.textContent.trim();
-				        Swal.fire({
-				            icon: 'success',
-				            title: 'Succès !',
-				            text: msg,
-				            confirmButtonText: 'OK'
-				        });
-				    }
-				});
-			});
-			</script>
-			
-			
-			<script th:inline="javascript">
-			document.addEventListener("DOMContentLoaded", function () {
+                const myId = ++requestId;
+                currentKeyword = keyword;
 
-			    const input = document.getElementById("searchInput");
-			    const tableBody = document.getElementById("bailleurTableBody");
-			    const loader = document.getElementById("loader");
-			    //const paginationContainer = document.querySelector(".pagination");
-				const paginationContainer = document.getElementById("pagination");
+                loader.classList.remove("d-none");
 
-			    const contextPath = /*[[@{/}]]*/ "";
+                try {
+                    const url = contextPath + "bailleurs/api/search"
+                        + "?keyword=" + encodeURIComponent(keyword)
+                        + "&page=" + page;
 
-			    let timeout = null;
-			    let currentPage = 0;
-			    let currentKeyword = "";
+                    const res = await fetch(url, {
+                        credentials: "same-origin",
+                        headers: { "Accept": "application/json" }
+                    });
 
-			    // ===================== LOAD DATA =====================
-			    function loadData(keyword, page = 0) {
+                    if (!res.ok) throw new Error("Erreur HTTP " + res.status);
 
-			        console.log("LOAD PAGE =", page);
+                    const type = res.headers.get("content-type") || "";
+                    if (!type.includes("application/json")) {
+                        throw new Error("Réponse non JSON : " + res.url);
+                    }
 
-			        currentPage = page;        // ✅ IMPORTANT
-			        currentKeyword = keyword;
+                    const data = await res.json();
 
-			        loader.style.display = "block";
+                    if (myId !== requestId) return; // réponse obsolète
 
-			        const url = contextPath + "bailleurs/api/search"
-			            + "?keyword=" + encodeURIComponent(keyword)
-			            + "&page=" + page;
+                    if (!data.content || data.content.length === 0) {
+                        tableBody.innerHTML =
+                            `<tr><td colspan="${nbColonnes}" class="text-center">Aucun bailleur trouvé.</td></tr>`;
+                        paginationContainer.innerHTML = "";
+                        return;
+                    }
 
-			        fetch(url)
-			            .then(res => res.json())
-			            .then(data => {
+                    tableBody.innerHTML = data.content.map(buildRow).join("");
+                    buildPagination(data);
 
-			                loader.style.display = "none";
+                } catch (err) {
+                    console.error("Erreur AJAX :", err);
 
-			                console.log("DATA PAGE =", data.number);
+                    if (myId !== requestId) return;
 
-			                tableBody.innerHTML = "";
+                    tableBody.innerHTML =
+                        `<tr><td colspan="${nbColonnes}" class="text-center text-danger">
+                             Erreur lors du chargement des bailleurs.
+                         </td></tr>`;
+                    paginationContainer.innerHTML = "";
 
-			                if (!data.content || data.content.length === 0) {
-			                    tableBody.innerHTML = `
-			                        <tr>
-			                            <td colspan="4" class="text-center">
-			                                Aucun bailleur trouvé.
-			                            </td>
-			                        </tr>`;
-			                    paginationContainer.innerHTML = "";
-			                    return;
-			                }
+                } finally {
+                    if (myId === requestId) loader.classList.add("d-none");
+                }
+            }
 
-			                // ===== TABLE =====
-			                data.content.forEach(b => {
-			                    tableBody.innerHTML += `
-			                        <tr>
-			                            <td>${b.prenom ?? ''}</td>
-			                            <td>${b.nom ?? ''}</td>
-			                            <td>${b.cellulaire ?? ''}</td>
-			                            <td>
-			                                <div class="dropdown">
-			                                    <button class="btn" data-bs-toggle="dropdown">
-			                                        <i class="bi bi-three-dots-vertical"></i>
-			                                    </button>
-			                                    <ul class="dropdown-menu">
-			                                        <li>
-			                                            <a class="dropdown-item"
-			                                               href="${contextPath}bailleurs/edit/${b.id}">
-			                                                Modifier
-			                                            </a>
-			                                        </li>
-			                                        <li>
-			                                            <a class="dropdown-item del-btn"
-			                                               href="${contextPath}bailleurs/delete/${b.id}">
-			                                                Supprimer
-			                                            </a>
-			                                        </li>
-			                                    </ul>
-			                                </div>
-			                            </td>
-			                        </tr>`;
-			                });
+            // =====================================================
+            // Pagination
+            // =====================================================
+            function buildPagination(data) {
 
-			                attachDeleteEvents();
-			                buildPagination(data);
-			            })
-			            .catch(err => {
-			                loader.style.display = "none";
-			                console.error("Erreur AJAX :", err);
-			            });
-			    }
+                const totalPages = data.totalPages;
+                const page = data.number;
 
-			    // ===================== DELETE =====================
-			    function attachDeleteEvents() {
-			        document.querySelectorAll(".del-btn").forEach(btn => {
-			            btn.onclick = function(e) {
-			                e.preventDefault();
-			                const href = this.href;
+                if (!totalPages || totalPages <= 1) {
+                    paginationContainer.innerHTML = "";
+                    return;
+                }
 
-			                Swal.fire({
-			                    title: 'Confirmation',
-			                    text: "Voulez-vous supprimer ce bailleur ?",
-			                    icon: 'warning',
-			                    showCancelButton: true,
-			                    confirmButtonText: 'Oui',
-			                    cancelButtonText: 'Non'
-			                }).then(result => {
-			                    if (result.isConfirmed) {
-			                        window.location.href = href;
-			                    }
-			                });
-			            };
-			        });
-			    }
+                let html = `
+                    <li class="page-item ${page === 0 ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a>
+                    </li>`;
 
-			    // ===================== PAGINATION =====================
-				function buildPagination(data) {
+                const start = Math.max(0, page - 2);
+                const end = Math.min(totalPages - 1, page + 2);
 
-				    paginationContainer.innerHTML = "";
+                for (let i = start; i <= end; i++) {
+                    html += `
+                        <li class="page-item ${i === page ? "active" : ""}">
+                            <a class="page-link" href="#" data-page="${i}">${i + 1}</a>
+                        </li>`;
+                }
 
-				    const totalPages = data.totalPages;
-				    const page = data.number;
+                html += `
+                    <li class="page-item ${page === totalPages - 1 ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a>
+                    </li>`;
 
-				    if (!totalPages || totalPages <= 1) return;
+                paginationContainer.innerHTML = html;
+            }
 
-				    // ⬅ PREVIOUS
-				    paginationContainer.innerHTML += `
-				        <li class="page-item ${page === 0 ? 'disabled' : ''}">
-				            <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a>
-				        </li>`;
+            // Pagination : un seul listener (délégation)
+            paginationContainer.addEventListener("click", function (e) {
+                const link = e.target.closest("a[data-page]");
+                if (!link) return;
 
-				    let start = Math.max(0, page - 2);
-				    let end = Math.min(totalPages - 1, page + 2);
+                e.preventDefault();
 
-				    for (let i = start; i <= end; i++) {
-				        paginationContainer.innerHTML += `
-				            <li class="page-item ${i === page ? 'active' : ''}">
-				                <a class="page-link" href="#" data-page="${i}">
-				                    ${i + 1}
-				                </a>
-				            </li>`;
-				    }
+                const li = link.closest(".page-item");
+                if (li && (li.classList.contains("disabled") || li.classList.contains("active"))) return;
 
-				    // ➡ NEXT
-				    paginationContainer.innerHTML += `
-				        <li class="page-item ${page === totalPages - 1 ? 'disabled' : ''}">
-				            <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a>
-				        </li>`;
+                const target = parseInt(link.dataset.page, 10);
+                if (!Number.isNaN(target) && target >= 0) {
+                    loadData(currentKeyword, target);
+                }
+            });
 
-				    // EVENTS
-				    paginationContainer.querySelectorAll(".page-link").forEach(link => {
-				        link.onclick = function(e) {
-				            e.preventDefault();
+            // =====================================================
+            // Recherche
+            // =====================================================
+            input.addEventListener("input", function () {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => loadData(input.value.trim(), 0), 400);
+            });
 
-				            const targetPage = parseInt(this.dataset.page);
+            // =====================================================
+            // Initialisation (construit la pagination)
+            // =====================================================
+            loadData("", 0);
+        });
+        </script>
 
-				            if (!isNaN(targetPage) &&
-				                targetPage >= 0 &&
-				                targetPage < totalPages) {
-
-				                loadData(currentKeyword, targetPage);
-				            }
-				        };
-				    });
-				}
-
-			    // ===================== SEARCH =====================
-			    input.addEventListener("input", function () {
-			        clearTimeout(timeout);
-
-			        timeout = setTimeout(() => {
-			            loadData(input.value, 0);
-			        }, 400);
-			    });
-
-			    // ===================== INIT =====================
-			    loadData("", 0);
-
-			});
-			</script>
-		
     </section>
-
 </body>
 </html>

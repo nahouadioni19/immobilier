@@ -4,11 +4,14 @@ import static com.app.utils.Constants.ROLE_CACHE;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -110,7 +113,7 @@ public class RoleService extends BaseService<Role> {
         return repo.findByIdWithAssignations(id);
     }
     
-    @Transactional(readOnly = true)
+    /*@Transactional(readOnly = true)
     public List<RoleDTO> findAllLight() {
     	
     	Utilisateur userConnected = getCurrentUser();
@@ -130,10 +133,36 @@ public class RoleService extends BaseService<Role> {
                    .map(r -> new RoleDTO(r.getId(), r.getCode(), r.getLibelle()))
                    .toList();
 	    }
-    }
+    }*/
     
     public Role saverole(Role role) {
         return repo.save(role);
+    }
+    
+    
+    /*07/12/2026*/
+    
+    private static final Set<String> ROLES_ASSIGNABLES_PAR_ADMIN_AGENCE = Set.of(
+    		"RECOUV","SECRET","GESTION","COMPTA","JURID");
+
+    private boolean isSuperAdmin() {
+        Authentication a = SecurityContextHolder.getContext().getAuthentication();
+        return a != null && a.getAuthorities().stream()
+                .anyMatch(g -> g.getAuthority().equals("ROLE_SUPER_ADMIN"));
+    }
+
+    /** Vrai si l'utilisateur connecté peut attribuer ce rôle. */
+    public boolean peutAssigner(String roleCode) {
+        return isSuperAdmin()
+                || (roleCode != null && ROLES_ASSIGNABLES_PAR_ADMIN_AGENCE.contains(roleCode.toUpperCase()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoleDTO> findAllLight() {
+        return repo.findAll().stream()
+                .filter(r -> peutAssigner(r.getCode()))
+                .map(r -> new RoleDTO(r.getId(), r.getCode(), r.getLibelle()))
+                .toList();
     }
 }
 

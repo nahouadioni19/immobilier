@@ -5,11 +5,15 @@
 
 <body>
 	<!-- Fragment spécifique à cette page -->
-	 <section layout:fragment="content">
+	 <section layout:fragment="content" th:with="codeMenu='LOCATAIRE_ENROLEMENT'">
 		<div class="container my-2">
 			<div class="d-flex justify-content-between align-items-center mb-3">
 			      <h2>Gestion des locataires</h2>
-			      <a th:href="@{/locataires/create}" class="btn btn-primary">Nouveau</a>
+			      <a th:href="@{/locataires/create}" 
+				  	th:if="${@auth.canCreate(codeMenu)}"				  
+				  	class="btn btn-primary">
+					Nouveau
+				  </a>
 			</div>
 			<hr style="border: 1px solid rgb(192, 192, 192);">
 			
@@ -36,7 +40,10 @@
 				            <th>Prénom</th>
 				            <th>Nom</th>
 							<th>Téléphone</th>
-							<th>Action</th>
+							<th class="text-center"
+							    th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE')}">
+							    Actions
+							</th>
 				        </tr>
 				        </thead>
 				        <tbody id="locataireTableBody">
@@ -46,7 +53,7 @@
 				            <td th:text="${locataire.prenom}" th:title="${locataire.prenom}">jean</td>
 				            <td th:text="${locataire.nom}">soro</td>
 							<td th:text="${locataire.telephone}">0000000000</td>
-							<td>
+                            <td th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE')}">
 							    <div class="d-flex justify-content-center">
 							        <div class="dropdown">
 							            <button class="btn" type="button" id="dropdownMenuButton"
@@ -55,12 +62,12 @@
 							            </button>
 	
 							            <ul class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-							                <li>
+							                <li th:if="${@auth.canEdit(codeMenu)}">
 							                    <a class="dropdown-item" th:href="@{'/locataires/edit/' + ${locataire.id}}">
 							                        <i class="bi bi-pencil me-2"></i>Modifier
 							                    </a>
 							                </li>
-							                <li>
+							                <li th:if="${@auth.canDelete(codeMenu)}">
 							                    <a class="dropdown-item del-btn" th:href="@{'/locataires/delete/' + ${locataire.id}}">
 							                        <i class="bi bi-trash me-2"></i>Supprimer
 							                    </a>
@@ -88,229 +95,257 @@
 				</div>
 
 				<!-- SweetAlert2 -->
-				    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-					
-					<div th:if="${successMessage}" th:text="${successMessage}" id="successMessage" style="display:none;"></div>
-							
-					<script>
-					document.addEventListener('DOMContentLoaded', function() {
-					    // Sélectionner tous les boutons réinitialiser
-					    document.querySelectorAll('.del-btn').forEach(btn => {
-					        btn.addEventListener('click', function(e) {
-					            e.preventDefault(); // empêcher le href="#"
+	    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+		
+		<div th:if="${successMessage}" th:text="${successMessage}" id="successMessage" style="display:none;"></div>
 
-					            const href = this.href;
 
-					            Swal.fire({
-					                title: 'Confirmation',
-					                text: "Voulez-vous supprimer ?",
-					                icon: 'warning',
-					                showCancelButton: true,
-					                confirmButtonText: 'Oui',
-					                cancelButtonText: 'Non'
-					            }).then((result) => {
-					                if (result.isConfirmed) {
-					                    // Redirection vers le controller
-					                    window.location.href = href;
-					                }
-					            });
-					        });
-						
-						// ==== AFFICHAGE DU MESSAGE SUCCÈS APRÈS ACTION ====
-						    const successDiv = document.getElementById('successMessage');
-						    if (successDiv && successDiv.textContent.trim() !== '') {
-						        const msg = successDiv.textContent.trim();
-						        Swal.fire({
-						            icon: 'success',
-						            title: 'Succès !',
-						            text: msg,
-						            confirmButtonText: 'OK'
-						        });
-						    }
-						});
-					});
-					</script>
-					
-					
-					<script th:inline="javascript">
-					document.addEventListener("DOMContentLoaded", function () {
+		<script th:inline="javascript">
+		document.addEventListener("DOMContentLoaded", function () {
 
-					    const input = document.getElementById("searchInput");
-					    const tableBody = document.getElementById("locataireTableBody");
-					    const loader = document.getElementById("loader");
-						const paginationContainer = document.getElementById("pagination");
+		    // =====================================================
+		    // Données serveur (droits calculés côté Thymeleaf)
+		    // =====================================================
+		    const contextPath = /*[[@{/}]]*/ "/";
+		    const canEdit     = /*[[${@auth.canEdit(codeMenu)}]]*/ false;
+		    const canDelete   = /*[[${@auth.canDelete(codeMenu)}]]*/ false;
+		    const canActions  = canEdit || canDelete;
+		    const nbColonnes  = canActions ? 4 : 3;
 
-					    const contextPath = /*[[@{/}]]*/ "";
+		    // =====================================================
+		    // Éléments
+		    // =====================================================
+		    const input = document.getElementById("searchInput");
+		    const tableBody = document.getElementById("locataireTableBody");
+		    const loader = document.getElementById("loader");
+		    const paginationContainer = document.getElementById("pagination");
 
-					    let timeout = null;
-					    let currentPage = 0;
-					    let currentKeyword = "";
+		    let timeout = null;
+		    let currentKeyword = "";
+		    let requestId = 0;
 
-					    // ===================== LOAD DATA =====================
-					    function loadData(keyword, page = 0) {
+		    // =====================================================
+		    // Utilitaire : échappement HTML
+		    // =====================================================
+		    function esc(value) {
+		        if (value === null || value === undefined) return "";
+		        return String(value)
+		            .replace(/&/g, "&amp;")
+		            .replace(/</g, "&lt;")
+		            .replace(/>/g, "&gt;")
+		            .replace(/"/g, "&quot;")
+		            .replace(/'/g, "&#39;");
+		    }
 
-					        console.log("LOAD PAGE =", page);
+		    // =====================================================
+		    // Suppression avec confirmation (délégation d'événement)
+		    // =====================================================
+		    tableBody.addEventListener("click", function (e) {
+		        const btn = e.target.closest(".del-btn");
+		        if (!btn) return;
 
-					        currentPage = page;        // ✅ IMPORTANT
-					        currentKeyword = keyword;
+		        e.preventDefault();
+		        const href = btn.href;
 
-					        loader.style.display = "block";
+		        Swal.fire({
+		            title: "Confirmation",
+		            text: "Voulez-vous supprimer ce locataire ?",
+		            icon: "warning",
+		            showCancelButton: true,
+		            confirmButtonText: "Oui",
+		            cancelButtonText: "Non"
+		        }).then(result => {
+		            if (result.isConfirmed) {
+		                window.location.href = href;
+		            }
+		        });
+		    });
 
-					        const url = contextPath + "locataires/api/search"
-					            + "?keyword=" + encodeURIComponent(keyword)
-					            + "&page=" + page;
+		    // =====================================================
+		    // Message de succès (une seule fois, hors boucle)
+		    // =====================================================
+		    const successDiv = document.getElementById("successMessage");
+		    if (successDiv && successDiv.textContent.trim() !== "") {
+		        Swal.fire({
+		            icon: "success",
+		            title: "Succès !",
+		            text: successDiv.textContent.trim(),
+		            confirmButtonText: "OK"
+		        });
+		    }
 
-					        fetch(url)
-					            .then(res => res.json())
-					            .then(data => {
+		    // =====================================================
+		    // Construction d'une ligne
+		    // =====================================================
+		    function buildRow(b) {
 
-					                loader.style.display = "none";
+		        let actions = "";
 
-					                console.log("DATA PAGE =", data.number);
+		        if (canActions) {
 
-					                tableBody.innerHTML = "";
+		            const id = encodeURIComponent(b.id);
 
-					                if (!data.content || data.content.length === 0) {
-					                    tableBody.innerHTML = `
-					                        <tr>
-					                            <td colspan="4" class="text-center">
-					                                Aucun locataire trouvé.
-					                            </td>
-					                        </tr>`;
-					                    paginationContainer.innerHTML = "";
-					                    return;
-					                }
+		            const editItem = canEdit
+		                ? `<li>
+		                       <a class="dropdown-item"
+		                          href="${contextPath}locataires/edit/${id}">Modifier</a>
+		                   </li>`
+		                : "";
 
-					                // ===== TABLE =====
-					                data.content.forEach(b => {
-					                    tableBody.innerHTML += `
-					                        <tr>
-					                            <td>${b.prenom ?? ''}</td>
-					                            <td>${b.nom ?? ''}</td>
-					                            <td>${b.telephone ?? ''}</td>
-					                            <td>
-					                                <div class="dropdown">
-					                                    <button class="btn" data-bs-toggle="dropdown">
-					                                        <i class="bi bi-three-dots-vertical"></i>
-					                                    </button>
-					                                    <ul class="dropdown-menu">
-					                                        <li>
-					                                            <a class="dropdown-item"
-					                                               href="${contextPath}locataires/edit/${b.id}">
-					                                                Modifier
-					                                            </a>
-					                                        </li>
-					                                        <li>
-					                                            <a class="dropdown-item del-btn"
-					                                               href="${contextPath}locataires/delete/${b.id}">
-					                                                Supprimer
-					                                            </a>
-					                                        </li>
-					                                    </ul>
-					                                </div>
-					                            </td>
-					                        </tr>`;
-					                });
+		            const deleteItem = canDelete
+		                ? `<li>
+		                       <a class="dropdown-item del-btn"
+		                          href="${contextPath}locataires/delete/${id}">Supprimer</a>
+		                   </li>`
+		                : "";
 
-					                attachDeleteEvents();
-					                buildPagination(data);
-					            })
-					            .catch(err => {
-					                loader.style.display = "none";
-					                console.error("Erreur AJAX :", err);
-					            });
-					    }
+		            actions = `
+		                <td>
+		                    <div class="dropdown">
+		                        <button class="btn" type="button" data-bs-toggle="dropdown">
+		                            <i class="bi bi-three-dots-vertical"></i>
+		                        </button>
+		                        <ul class="dropdown-menu">
+		                            ${editItem}
+		                            ${deleteItem}
+		                        </ul>
+		                    </div>
+		                </td>`;
+		        }
 
-					    // ===================== DELETE =====================
-					    function attachDeleteEvents() {
-					        document.querySelectorAll(".del-btn").forEach(btn => {
-					            btn.onclick = function(e) {
-					                e.preventDefault();
-					                const href = this.href;
+		        return `
+		            <tr>
+		                <td>${esc(b.prenom)}</td>
+		                <td>${esc(b.nom)}</td> 
+		                <td>${esc(b.telephone)}</td>
+		                ${actions}
+		            </tr>`;
+		    }
 
-					                Swal.fire({
-					                    title: 'Confirmation',
-					                    text: "Voulez-vous supprimer ce locataire ?",
-					                    icon: 'warning',
-					                    showCancelButton: true,
-					                    confirmButtonText: 'Oui',
-					                    cancelButtonText: 'Non'
-					                }).then(result => {
-					                    if (result.isConfirmed) {
-					                        window.location.href = href;
-					                    }
-					                });
-					            };
-					        });
-					    }
+		    // =====================================================
+		    // Chargement AJAX
+		    // =====================================================
+		    async function loadData(keyword, page = 0) {
 
-					    // ===================== PAGINATION =====================
-						function buildPagination(data) {
+		        const myId = ++requestId;
+		        currentKeyword = keyword;
 
-						    paginationContainer.innerHTML = "";
+		        loader.classList.remove("d-none");
 
-						    const totalPages = data.totalPages;
-						    const page = data.number;
+		        try {
+		            const url = contextPath + "locataires/api/search"
+		                + "?keyword=" + encodeURIComponent(keyword)
+		                + "&page=" + page;
 
-						    if (!totalPages || totalPages <= 1) return;
+		            const res = await fetch(url, {
+		                credentials: "same-origin",
+		                headers: { "Accept": "application/json" }
+		            });
 
-						    // ⬅ PREVIOUS
-						    paginationContainer.innerHTML += `
-						        <li class="page-item ${page === 0 ? 'disabled' : ''}">
-						            <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a>
-						        </li>`;
+		            if (!res.ok) throw new Error("Erreur HTTP " + res.status);
 
-						    let start = Math.max(0, page - 2);
-						    let end = Math.min(totalPages - 1, page + 2);
+		            const type = res.headers.get("content-type") || "";
+		            if (!type.includes("application/json")) {
+		                throw new Error("Réponse non JSON : " + res.url);
+		            }
 
-						    for (let i = start; i <= end; i++) {
-						        paginationContainer.innerHTML += `
-						            <li class="page-item ${i === page ? 'active' : ''}">
-						                <a class="page-link" href="#" data-page="${i}">
-						                    ${i + 1}
-						                </a>
-						            </li>`;
-						    }
+		            const data = await res.json();
 
-						    // ➡ NEXT
-						    paginationContainer.innerHTML += `
-						        <li class="page-item ${page === totalPages - 1 ? 'disabled' : ''}">
-						            <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a>
-						        </li>`;
+		            if (myId !== requestId) return; // réponse obsolète
 
-						    // EVENTS
-						    paginationContainer.querySelectorAll(".page-link").forEach(link => {
-						        link.onclick = function(e) {
-						            e.preventDefault();
+		            if (!data.content || data.content.length === 0) {
+		                tableBody.innerHTML =
+		                    `<tr><td colspan="${nbColonnes}" class="text-center">Aucun bailleur trouvé.</td></tr>`;
+		                paginationContainer.innerHTML = "";
+		                return;
+		            }
 
-						            const targetPage = parseInt(this.dataset.page);
+		            tableBody.innerHTML = data.content.map(buildRow).join("");
+		            buildPagination(data);
 
-						            if (!isNaN(targetPage) &&
-						                targetPage >= 0 &&
-						                targetPage < totalPages) {
+		        } catch (err) {
+		            console.error("Erreur AJAX :", err);
 
-						                loadData(currentKeyword, targetPage);
-						            }
-						        };
-						    });
-						}
+		            if (myId !== requestId) return;
 
-					    // ===================== SEARCH =====================
-					    input.addEventListener("input", function () {
-					        clearTimeout(timeout);
+		            tableBody.innerHTML =
+		                `<tr><td colspan="${nbColonnes}" class="text-center text-danger">
+		                     Erreur lors du chargement des locataires.
+		                 </td></tr>`;
+		            paginationContainer.innerHTML = "";
 
-					        timeout = setTimeout(() => {
-					            loadData(input.value, 0);
-					        }, 400);
-					    });
+		        } finally {
+		            if (myId === requestId) loader.classList.add("d-none");
+		        }
+		    }
 
-					    // ===================== INIT =====================
-					    loadData("", 0);
+		    // =====================================================
+		    // Pagination
+		    // =====================================================
+		    function buildPagination(data) {
 
-					});
-					</script>
+		        const totalPages = data.totalPages;
+		        const page = data.number;
 
-			
+		        if (!totalPages || totalPages <= 1) {
+		            paginationContainer.innerHTML = "";
+		            return;
+		        }
+
+		        let html = `
+		            <li class="page-item ${page === 0 ? "disabled" : ""}">
+		                <a class="page-link" href="#" data-page="${page - 1}">&laquo;</a>
+		            </li>`;
+
+		        const start = Math.max(0, page - 2);
+		        const end = Math.min(totalPages - 1, page + 2);
+
+		        for (let i = start; i <= end; i++) {
+		            html += `
+		                <li class="page-item ${i === page ? "active" : ""}">
+		                    <a class="page-link" href="#" data-page="${i}">${i + 1}</a>
+		                </li>`;
+		        }
+
+		        html += `
+		            <li class="page-item ${page === totalPages - 1 ? "disabled" : ""}">
+		                <a class="page-link" href="#" data-page="${page + 1}">&raquo;</a>
+		            </li>`;
+
+		        paginationContainer.innerHTML = html;
+		    }
+
+		    // Pagination : un seul listener (délégation)
+		    paginationContainer.addEventListener("click", function (e) {
+		        const link = e.target.closest("a[data-page]");
+		        if (!link) return;
+
+		        e.preventDefault();
+
+		        const li = link.closest(".page-item");
+		        if (li && (li.classList.contains("disabled") || li.classList.contains("active"))) return;
+
+		        const target = parseInt(link.dataset.page, 10);
+		        if (!Number.isNaN(target) && target >= 0) {
+		            loadData(currentKeyword, target);
+		        }
+		    });
+
+		    // =====================================================
+		    // Recherche
+		    // =====================================================
+		    input.addEventListener("input", function () {
+		        clearTimeout(timeout);
+		        timeout = setTimeout(() => loadData(input.value.trim(), 0), 400);
+		    });
+
+		    // =====================================================
+		    // Initialisation (construit la pagination)
+		    // =====================================================
+		    loadData("", 0);
+		});
+		</script>
+										
 	</section>	
 	 
 </body>

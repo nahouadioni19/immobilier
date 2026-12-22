@@ -1,3 +1,70 @@
+package com.app.service.administration;
+
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.toSet;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.app.enums.ActionMenu;
+import com.app.entities.administration.Menu;
+import com.app.security.MenuItem;
+import com.app.repositories.administration.MenuRepository;
+
+import lombok.RequiredArgsConstructor;
+// À adapter à l'arborescence de votre projet
+
+@Service
+@RequiredArgsConstructor
+public class MenuService {
+
+    private final MenuRepository menuRepo;
+
+    @Transactional(readOnly = true)
+    public List<MenuItem> menuPour(Collection<? extends GrantedAuthority> auths) {
+        Set<String> granted = auths.stream().map(GrantedAuthority::getAuthority).collect(toSet());
+        List<Menu> all = menuRepo.findByActifTrueOrderByOrdre();
+
+        Map<Integer, List<Menu>> parParent = all.stream()
+            .filter(m -> m.getParent() != null)
+            .collect(groupingBy(m -> m.getParent().getId()));
+
+        return all.stream()
+            .filter(m -> m.getParent() == null)
+            .map(m -> build(m, parParent, granted))
+            .filter(Objects::nonNull)
+            .toList();
+    }
+
+    private MenuItem build(Menu m, Map<Integer, List<Menu>> parParent, Set<String> granted) {
+        List<Menu> fils = parParent.getOrDefault(m.getId(), List.of());
+
+        if (fils.isEmpty()) {
+            // feuille : il faut le droit VOIR
+            if (!granted.contains(AuthorityService.menuAuthority(m.getCode(), ActionMenu.VIEW))) return null;
+            return new MenuItem(m.getCode(), m.getLibelle(), m.getIcone(), m.getUrl(), List.of());
+        }
+
+        // groupe : visible si au moins un enfant l'est
+        List<MenuItem> enfants = fils.stream()
+            .map(c -> build(c, parParent, granted))
+            .filter(Objects::nonNull)
+            .toList();
+        if (enfants.isEmpty()) return null;
+
+        return new MenuItem(m.getCode(), m.getLibelle(), m.getIcone(), null, enfants);
+    }
+}
+
+
+
 /*
  * package com.app.service.administration;
  * 

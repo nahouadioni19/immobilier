@@ -200,12 +200,14 @@ public class UtilisateurService extends BaseService<Utilisateur> {
         return repo.findAll(pageable);
     }
     
+    
     public List<Utilisateur> findByAgentRecouvrement() {   
     	
     	String code="RECOUV";
     	Integer agenceId = getCurrentAgenceId();
         return repo.findByUtilisateurRecouvrement(code, agenceId);
     }
+    
     
     @Transactional
     public boolean updatePassword(String username, String currentPassword, String newPassword) {

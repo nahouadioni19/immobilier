@@ -2,15 +2,17 @@
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layout}">
-
 <body>
-<section layout:fragment="content">
+
+<section layout:fragment="content" th:with="codeMenu='BAIL'">
 
     <div class="container my-2">
 
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2>Gestion des baux</h2>
-            <a th:href="@{/bails/create}" class="btn btn-primary">
+            <a th:href="@{/bails/create}"
+               th:if="${@auth.canCreate(codeMenu)}"
+               class="btn btn-primary">
                 <i class="bi bi-plus-circle me-1"></i>Nouveau
             </a>
         </div>
@@ -47,37 +49,33 @@
                         <th>Loyer</th>
                         <th>Montant payé</th>
                         <th>Statut</th>
-                        <th class="text-center">Actions</th>
+                        <th class="text-center"
+                            th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE', 'VALIDATE','PRINT')}">
+                            Actions
+                        </th>
                     </tr>
                     </thead>
 
                     <tbody id="bailTableBody">
-
                     <tr th:each="bail : ${bailsPage.content}"
                         th:classappend="${bail.statut == T(com.app.enums.StatutBail).RESILIE}
                         ? 'table-secondary text-muted' : ''">
 
                         <td th:text="${bail.locataireNom}"></td>
-
                         <td th:text="|${bail.appartementLibelle} ${bail.immeubleLibelle} ${bail.bailleurPrenom}|"></td>
-
                         <td class="format-fr" th:text="${bail.montantLoyer}"></td>
-
                         <td class="format-fr" th:text="${bail.total}"></td>
-
                         <td>
                             <span th:if="${bail.statut == T(com.app.enums.StatutBail).ACTIF}"
                                   class="badge bg-success">Actif</span>
-
                             <span th:if="${bail.statut == T(com.app.enums.StatutBail).RESILIE}"
                                   class="badge bg-danger">Résilié</span>
                         </td>
 
-                        <td class="text-center">
-
+                        <td class="text-center"
+                            th:if="${@auth.canAny(codeMenu, 'EDIT', 'DELETE', 'VALIDATE','PRINT')}">
                             <div class="dropdown"
                                  th:if="${bail.statut == T(com.app.enums.StatutBail).ACTIF}">
-
                                 <button class="btn btn-light btn-sm"
                                         type="button"
                                         data-bs-toggle="dropdown"
@@ -85,116 +83,94 @@
                                         title="Actions">
                                     <i class="bi bi-three-dots-vertical"></i>
                                 </button>
-
                                 <ul class="dropdown-menu dropdown-menu-end">
-
-                                    <li>
+                                    <li th:if="${@auth.canEdit(codeMenu)}">
                                         <a class="dropdown-item"
                                            th:href="@{/bails/edit/{id}(id=${bail.id})}">
                                             <i class="bi bi-pencil me-2"></i>Modifier
                                         </a>
                                     </li>
-
-                                    <li>
+                                    <li th:if="${@auth.canEdit(codeMenu)}">
                                         <a class="dropdown-item"
                                            th:href="@{/bails/{id}/revision-loyer(id=${bail.id})}">
-                                            <i class="bi bi-graph-up-arrow me-2"></i>
-                                            Réviser le loyer
+                                            <i class="bi bi-graph-up-arrow me-2"></i>Réviser le loyer
                                         </a>
                                     </li>
-
-                                    <li>
+                                    <li th:if="${@auth.canPrint(codeMenu)}">
                                         <a class="dropdown-item"
                                            th:href="@{/bails/{id}/contrat(id=${bail.id})}"
                                            target="_blank">
-                                            <i class="bi bi-file-earmark-pdf me-2"></i>
-                                            Contrat de bail
+                                            <i class="bi bi-file-earmark-pdf me-2"></i>Contrat de bail
                                         </a>
                                     </li>
-
-                                    <li>
+                                    <li th:if="${@auth.canValidate(codeMenu)}">
                                         <a class="dropdown-item text-warning resilier-btn"
                                            th:href="@{/bails/resilier/{id}(id=${bail.id})}">
                                             <i class="bi bi-x-circle me-2"></i>Résilier
                                         </a>
                                     </li>
-
                                 </ul>
                             </div>
-
                             <span th:if="${bail.statut == T(com.app.enums.StatutBail).RESILIE}"
                                   class="text-muted">Aucune action</span>
-
                         </td>
                     </tr>
 
                     <tr th:if="${#lists.isEmpty(bailsPage.content)}">
-                        <td colspan="6" class="text-center">
-                            Aucun bail trouvé.
-                        </td>
+                        <td colspan="6" class="text-center">Aucun bail trouvé.</td>
                     </tr>
-
                     </tbody>
                 </table>
             </div>
 
-            <!-- Pagination -->
-            <div class="d-flex justify-content-center mt-3"
-                 th:if="${bailsPage.totalElements > 0}">
-
+            <!-- Pagination (le conteneur existe toujours pour le mode AJAX) -->
+            <div class="d-flex justify-content-center mt-3">
                 <ul class="pagination" id="paginationContainer">
 
-                    <li class="page-item"
-                        th:classappend="${bailsPage.first} ? 'disabled'">
-                        <a class="page-link"
-                           th:href="@{/bails(page=${bailsPage.number - 1})}">
-                            &laquo;
-                        </a>
-                    </li>
+                    <th:block th:if="${bailsPage.totalPages > 1}">
+                        <li class="page-item"
+                            th:classappend="${bailsPage.first} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/bails(page=${bailsPage.number - 1})}">&laquo;</a>
+                        </li>
 
-                    <li class="page-item"
-                        th:if="${bailsPage.number > 2}">
-                        <a class="page-link" th:href="@{/bails(page=0)}">1</a>
-                    </li>
+                        <li class="page-item" th:if="${bailsPage.number > 2}">
+                            <a class="page-link" th:href="@{/bails(page=0)}">1</a>
+                        </li>
 
-                    <li class="page-item disabled"
-                        th:if="${bailsPage.number > 3}">
-                        <span class="page-link">...</span>
-                    </li>
+                        <li class="page-item disabled" th:if="${bailsPage.number > 3}">
+                            <span class="page-link">...</span>
+                        </li>
 
-                    <li class="page-item"
-                        th:each="i : ${#numbers.sequence(
-                            T(java.lang.Math).max(0, bailsPage.number - 2),
-                            T(java.lang.Math).min(bailsPage.totalPages - 1, bailsPage.number + 2)
-                        )}"
-                        th:classappend="${i == bailsPage.number} ? 'active'">
+                        <li class="page-item"
+                            th:each="i : ${#numbers.sequence(
+                                T(java.lang.Math).max(0, bailsPage.number - 2),
+                                T(java.lang.Math).min(bailsPage.totalPages - 1, bailsPage.number + 2)
+                            )}"
+                            th:classappend="${i == bailsPage.number} ? 'active'">
+                            <a class="page-link"
+                               th:text="${i + 1}"
+                               th:href="@{/bails(page=${i})}"></a>
+                        </li>
 
-                        <a class="page-link"
-                           th:text="${i + 1}"
-                           th:href="@{/bails(page=${i})}">
-                        </a>
-                    </li>
+                        <li class="page-item disabled"
+                            th:if="${bailsPage.number < bailsPage.totalPages - 4}">
+                            <span class="page-link">...</span>
+                        </li>
 
-                    <li class="page-item disabled"
-                        th:if="${bailsPage.number < bailsPage.totalPages - 4}">
-                        <span class="page-link">...</span>
-                    </li>
+                        <li class="page-item"
+                            th:if="${bailsPage.number < bailsPage.totalPages - 3}">
+                            <a class="page-link"
+                               th:href="@{/bails(page=${bailsPage.totalPages - 1})}"
+                               th:text="${bailsPage.totalPages}"></a>
+                        </li>
 
-                    <li class="page-item"
-                        th:if="${bailsPage.number < bailsPage.totalPages - 3}">
-                        <a class="page-link"
-                           th:href="@{/bails(page=${bailsPage.totalPages - 1})}"
-                           th:text="${bailsPage.totalPages}">
-                        </a>
-                    </li>
-
-                    <li class="page-item"
-                        th:classappend="${bailsPage.last} ? 'disabled'">
-                        <a class="page-link"
-                           th:href="@{/bails(page=${bailsPage.number + 1})}">
-                            &raquo;
-                        </a>
-                    </li>
+                        <li class="page-item"
+                            th:classappend="${bailsPage.last} ? 'disabled'">
+                            <a class="page-link"
+                               th:href="@{/bails(page=${bailsPage.number + 1})}">&raquo;</a>
+                        </li>
+                    </th:block>
 
                 </ul>
             </div>
@@ -217,10 +193,16 @@
             const input = document.getElementById("searchInput");
             const tableBody = document.getElementById("bailTableBody");
             const loader = document.getElementById("loader");
-            const paginationContainer =
-                document.getElementById("paginationContainer");
+            const paginationContainer = document.getElementById("paginationContainer");
 
             const contextPath = /*[[@{/}]]*/ "/";
+
+            // Droits calculés côté serveur par Thymeleaf
+            const canEdit = /*[[${@auth.canEdit(codeMenu)}]]*/ false;
+            const canValidate = /*[[${@auth.canValidate(codeMenu)}]]*/ false;
+			const canPrint = /*[[${@auth.canPrint(codeMenu)}]]*/ false;
+            const showActions = /*[[${@auth.canAny(codeMenu, 'EDIT', 'DELETE', 'VALIDATE','PRINT')}]]*/ false;
+
             let timeout = null;
             let currentKeyword = "";
             let requestNumber = 0;
@@ -228,7 +210,6 @@
             // Formatage des montants
             function formatMontant(value) {
                 const montant = Number(value ?? 0);
-
                 return Number.isFinite(montant)
                     ? montant.toLocaleString("fr-FR")
                     : "";
@@ -238,15 +219,13 @@
                 const value = Number(
                     td.textContent.trim().replace(/\s/g, "").replace(",", ".")
                 );
-
                 if (Number.isFinite(value)) {
                     td.textContent = formatMontant(value);
                 }
             });
 
-            // Messages de succès
+            // Message de succès
             const successDiv = document.getElementById("successMessage");
-
             if (successDiv && successDiv.textContent.trim() !== "") {
                 Swal.fire({
                     icon: "success",
@@ -267,11 +246,62 @@
                 })[char]);
             }
 
+            // Menu d'actions d'un bail actif
+            function buildActions(id) {
+                let items = "";
+
+                if (canEdit) {
+                    items += `
+                        <li>
+                            <a class="dropdown-item" href="${contextPath}bails/edit/${id}">
+                                <i class="bi bi-pencil me-2"></i>Modifier
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" href="${contextPath}bails/${id}/revision-loyer">
+                                <i class="bi bi-graph-up-arrow me-2"></i>Réviser le loyer
+                            </a>
+                        </li>`;
+                }
+
+ 
+				if (canPrint) {
+				    items += `
+						<li>
+				            <a class="dropdown-item" href="${contextPath}bails/${id}/contrat" target="_blank">
+				                <i class="bi bi-file-earmark-pdf me-2"></i>Contrat de bail
+				            </a>
+				        </li>`;
+				}
+				
+				               
+
+                if (canValidate) {
+                    items += `
+						<li>
+                            <a class="dropdown-item text-warning resilier-btn"
+                               href="${contextPath}bails/resilier/${id}">
+                                <i class="bi bi-x-circle me-2"></i>Résilier
+                            </a>
+                        </li>`;
+                }
+
+                return `
+                    <div class="dropdown">
+                        <button class="btn btn-light btn-sm"
+                                type="button"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                title="Actions">
+                            <i class="bi bi-three-dots-vertical"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">${items}</ul>
+                    </div>`;
+            }
+
             // Chargement des baux par AJAX
             async function loadData(keyword = "", page = 0) {
-
                 const thisRequest = ++requestNumber;
-
                 currentKeyword = keyword;
                 loader.classList.remove("d-none");
 
@@ -280,14 +310,11 @@
                         contextPath + "bails/api/search",
                         window.location.origin
                     );
-
                     url.searchParams.set("keyword", keyword);
                     url.searchParams.set("page", page);
 
                     const response = await fetch(url, {
-                        headers: {
-                            "Accept": "application/json"
-                        }
+                        headers: { "Accept": "application/json" }
                     });
 
                     if (!response.ok) {
@@ -304,22 +331,17 @@
                     tableBody.innerHTML = "";
 
                     if (!data.content || data.content.length === 0) {
-
                         tableBody.innerHTML = `
                             <tr>
-                                <td colspan="6" class="text-center">
-                                    Aucun bail trouvé.
-                                </td>
+                                <td colspan="6" class="text-center">Aucun bail trouvé.</td>
                             </tr>`;
-
                         buildPagination(data);
                         return;
                     }
 
                     data.content.forEach(b => {
-
                         const isActif = b.statut === "ACTIF";
-                        const statut = escapeHtml(b.statut);
+                        const statutLabel = isActif ? "Actif" : "Résilié";
 
                         const locataire = escapeHtml(b.locataireNom);
                         const appartement =
@@ -327,65 +349,20 @@
                             escapeHtml(b.immeubleLibelle) + " " +
                             escapeHtml(b.bailleurPrenom);
 
-                        const montantl = formatMontant(b.montantLoyer);
-                        const montant = formatMontant(b.total);
+                        const montantLoyer = formatMontant(b.montantLoyer);
+                        const montantPaye = formatMontant(b.total);
                         const id = encodeURIComponent(b.id);
 
-                        let actions = `
-                            <span class="text-muted">Aucune action</span>`;
-
-                        if (isActif) {
-                            actions = `
-                                <div class="dropdown">
-                                    <button class="btn btn-light btn-sm"
-                                            type="button"
-                                            data-bs-toggle="dropdown"
-                                            aria-expanded="false"
-                                            title="Actions">
-                                        <i class="bi bi-three-dots-vertical"></i>
-                                    </button>
-
-                                    <ul class="dropdown-menu dropdown-menu-end">
-
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="${contextPath}bails/edit/${id}">
-                                                <i class="bi bi-pencil me-2"></i>
-                                                Modifier
-                                            </a>
-                                        </li>
-
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="${contextPath}bails/${id}/revision-loyer">
-                                                <i class="bi bi-graph-up-arrow me-2"></i>
-                                                Réviser le loyer
-                                            </a>
-                                        </li>
-
-                                        <li>
-                                            <a class="dropdown-item"
-                                               href="${contextPath}bails/${id}/contrat"
-                                               target="_blank">
-                                                <i class="bi bi-file-earmark-pdf me-2"></i>
-                                                Contrat de bail
-                                            </a>
-                                        </li>
-
-                                        <li>
-                                            <a class="dropdown-item text-warning resilier-btn"
-                                               href="${contextPath}bails/resilier/${id}">
-                                                <i class="bi bi-x-circle me-2"></i>
-                                                Résilier
-                                            </a>
-                                        </li>
-
-                                    </ul>
-                                </div>`;
+                        let actionsCell = "";
+                        if (showActions) {
+                            actionsCell = `<td class="text-center">${
+                                isActif
+                                    ? buildActions(id)
+                                    : '<span class="text-muted">Aucune action</span>'
+                            }</td>`;
                         }
 
                         const row = document.createElement("tr");
-
                         if (!isActif) {
                             row.classList.add("table-secondary", "text-muted");
                         }
@@ -393,14 +370,12 @@
                         row.innerHTML = `
                             <td>${locataire}</td>
                             <td>${appartement}</td>
-                            <td>${montantl}</td>
-                            <td>${montant}</td>
+                            <td>${montantLoyer}</td>
+                            <td>${montantPaye}</td>
                             <td>
-                                <span class="badge ${
-                                    isActif ? "bg-success" : "bg-danger"
-                                }">${statut}</span>
+                                <span class="badge ${isActif ? "bg-success" : "bg-danger"}">${statutLabel}</span>
                             </td>
-                            <td class="text-center">${actions}</td>`;
+                            ${actionsCell}`;
 
                         tableBody.appendChild(row);
                     });
@@ -408,23 +383,18 @@
                     buildPagination(data);
 
                 } catch (error) {
-
                     if (thisRequest === requestNumber) {
                         console.error("Erreur AJAX :", error);
-
                         tableBody.innerHTML = `
                             <tr>
                                 <td colspan="6" class="text-center text-danger">
-                                    Impossible de charger les baux.
-                                    Veuillez réessayer.
+                                    Impossible de charger les baux. Veuillez réessayer.
                                 </td>
                             </tr>`;
-
                         if (paginationContainer) {
                             paginationContainer.innerHTML = "";
                         }
                     }
-
                 } finally {
                     if (thisRequest === requestNumber) {
                         loader.classList.add("d-none");
@@ -434,15 +404,12 @@
 
             // Confirmation avant résiliation
             document.addEventListener("click", function (event) {
-
                 const link = event.target.closest(".resilier-btn");
-
                 if (!link) {
                     return;
                 }
 
                 event.preventDefault();
-
                 const href = link.href;
 
                 Swal.fire({
@@ -454,7 +421,6 @@
                     cancelButtonText: "Annuler",
                     confirmButtonColor: "#dc3545"
                 }).then(result => {
-
                     if (result.isConfirmed) {
                         window.location.href = href;
                     }
@@ -463,7 +429,6 @@
 
             // Pagination AJAX
             function buildPagination(data) {
-
                 if (!paginationContainer) {
                     return;
                 }
@@ -479,9 +444,7 @@
 
                 const addPage = (label, page, disabled = false,
                                  active = false, ellipsis = false) => {
-
                     const li = document.createElement("li");
-
                     li.className = "page-item";
                     if (disabled) li.classList.add("disabled");
                     if (active) li.classList.add("active");
@@ -496,7 +459,6 @@
                         a.dataset.page = page;
                         li.appendChild(a);
                     }
-
                     paginationContainer.appendChild(li);
                 };
 
@@ -508,7 +470,6 @@
                 if (currentPage < 3) {
                     end = Math.min(totalPages - 1, 4);
                 }
-
                 if (currentPage > totalPages - 4) {
                     start = Math.max(0, totalPages - 5);
                 }
@@ -527,24 +488,19 @@
                     addPage(String(totalPages), totalPages - 1);
                 }
 
-                addPage("»", currentPage + 1,
-                        currentPage >= totalPages - 1);
+                addPage("»", currentPage + 1, currentPage >= totalPages - 1);
             }
 
-            // Gestion des clics de pagination
+            // Clics de pagination
             if (paginationContainer) {
                 paginationContainer.addEventListener("click", function (event) {
-
                     const link = event.target.closest("a[data-page]");
-
                     if (!link) {
                         return;
                     }
-
                     event.preventDefault();
 
                     const page = Number(link.dataset.page);
-
                     if (Number.isInteger(page) && page >= 0) {
                         loadData(currentKeyword, page);
                     }
@@ -553,9 +509,7 @@
 
             // Recherche avec délai
             input.addEventListener("input", function () {
-
                 clearTimeout(timeout);
-
                 timeout = setTimeout(() => {
                     loadData(input.value.trim(), 0);
                 }, 400);
@@ -567,5 +521,6 @@
     </script>
 
 </section>
+
 </body>
 </html>

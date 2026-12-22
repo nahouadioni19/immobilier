@@ -4,21 +4,18 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 
 import com.app.controller.common.Routes;
-import com.app.entities.administration.Banque;
 import com.app.entities.administration.Typerole;
-import com.app.entities.referentiel.Profession;
 import com.app.service.administration.TyperoleService;
 import com.app.service.common.PaginationService;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -37,6 +34,7 @@ public class TyperoleController {
 		this.paginationService = paginationService;
 	}
     
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).ADM_TYPE_ROLES)")
     @GetMapping
     public String listTypes(Model model, @RequestParam(defaultValue = "0") int page, HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -55,12 +53,14 @@ public class TyperoleController {
     }
     
     // 🔹 Formulaire d’ajout
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).ADM_TYPE_ROLES)")
     @GetMapping("/create")
     public String createForm(Model model) {
         model.addAttribute("typerole", new Typerole());
         return "administration/type-role/form"; // --> templates/administration/typeRoles/form.html
     }
     
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).ADM_TYPE_ROLES) or @auth.canEdit(T(com.app.security.Menus).ADM_TYPE_ROLES)")
     @PostMapping("/save")
 	public String saveTyper(
 	        @ModelAttribute  Typerole typerole,
@@ -84,6 +84,7 @@ public class TyperoleController {
     
     
     // 🔹 Formulaire de modification
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).ADM_TYPE_ROLES)")
     @GetMapping("/edit/{id}")
     public String editForm(@PathVariable Integer id, Model model) {
         Typerole typeRole = service.findById(id)
@@ -93,6 +94,7 @@ public class TyperoleController {
     }
 
     // 🔹 Suppression
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).ADM_TYPE_ROLES)")
     @GetMapping("/delete/{id}")
     public String delete(@PathVariable Integer id) {
     	service.delete(id);

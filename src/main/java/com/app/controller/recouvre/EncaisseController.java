@@ -19,6 +19,7 @@ import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -50,6 +51,9 @@ import lombok.RequiredArgsConstructor;
 
 import com.app.controller.common.Routes;
 
+import org.springframework.web.bind.annotation.ResponseBody;
+
+
 @Controller
 @RequestMapping(Routes.ROUTE_RECOUVRE)
 @RequiredArgsConstructor
@@ -57,7 +61,6 @@ public class EncaisseController {
 	
 	private final EncaisseService service;
 	private final BailService bailService;
-	//private final LoyannService loyannService;
 	private final UtilisateurService utilisateurService;
 	private final IdentificationService identificationService;
 	private final FileStorageService fileStorageService;
@@ -671,59 +674,91 @@ public class EncaisseController {
 	    return "redirect:/recouvrements/a-encaisser";
 	}
 	
-	
 
-	/*@PostMapping("/valider/{id}")
-	public String validerPaiement(@PathVariable Integer id,
-	                              @AuthenticationPrincipal UserPrincipal principal,
-	                              RedirectAttributes redirectAttributes) {
-	    try {
-	        service.validerPaiement(id, principal.getUtilisateur());
-	        redirectAttributes.addFlashAttribute("successMessage",
-	                "Paiement validé avec succès");
+	@GetMapping(value = "/encaissements/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public Map<String, Object> searchEncaissementsAjax(
+	        @AuthenticationPrincipal UserPrincipal principal,
+	        @RequestParam(value = "page", defaultValue = "0") int page,
+	        @RequestParam(value = "keyword", required = false) String keyword,
+	        @RequestParam(value = "periodeType", required = false) String periodeType,
+	        @RequestParam(value = "dateSemaine", required = false)
+	        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSemaine,
+	        @RequestParam(value = "mois", required = false) String mois) {
 
-	    } catch (SecurityException e) {
-	        log.warn("Validation refusée pour l'encaissement {} : {}", id, e.getMessage());
-	        redirectAttributes.addFlashAttribute("error", "Accès refusé : " + e.getMessage());
+	    int pageSize = 8;
 
-	    } catch (IllegalArgumentException | IllegalStateException e) {
-	        log.warn("Validation impossible pour l'encaissement {} : {}", id, e.getMessage());
-	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    LocalDate startDate = null;
+	    LocalDate endDate = null;
 
-	    } catch (Exception e) {
-	        log.error("Erreur inattendue lors de la validation de l'encaissement {}", id, e);
-	        redirectAttributes.addFlashAttribute("error",
-	                "Erreur inattendue : " + e.getClass().getSimpleName()
-	                + (e.getMessage() != null ? " - " + e.getMessage() : ""));
-	    }
-	    return "redirect:/recouvrements/a-encaisser";
-	}*/
-	
-	/*@PostMapping("/valider/{id}")
-	public String validerPaiement(@PathVariable Integer id,
-	                              @AuthenticationPrincipal UserPrincipal principal,
-	                              RedirectAttributes redirectAttributes) {
-
-	    try {
-
-	        service.validerPaiement(id, principal.getUtilisateur());
-
-	        redirectAttributes.addFlashAttribute("successMessage",
-	                "Paiement validé avec succès");
-
-	    } catch (SecurityException e) {
-	        redirectAttributes.addFlashAttribute("error", "Accès refusé");
-
-	    } catch (IllegalArgumentException e) {
-	        redirectAttributes.addFlashAttribute("error", e.getMessage());
-
-	    } catch (Exception e) {
-	        redirectAttributes.addFlashAttribute("error", "Erreur inattendue");
-	        e.printStackTrace();
+	    if ("SEMAINE".equals(periodeType)) {
+	        if (dateSemaine == null) {
+	            dateSemaine = LocalDate.now().with(DayOfWeek.MONDAY);
+	        }
+	        startDate = dateSemaine.with(DayOfWeek.MONDAY);
+	        endDate = dateSemaine.with(DayOfWeek.SUNDAY);
 	    }
 
-	    //return "redirect:/recouvrements";
-	    return "redirect:/recouvrements/a-encaisser";
-	}*/
+	    if ("MOIS".equals(periodeType) && mois != null && !mois.isBlank()) {
+	        YearMonth ym = YearMonth.parse(mois);
+	        startDate = ym.atDay(1);
+	        endDate = ym.atEndOfMonth();
+	    }
 
+	    // On passe le mot-clé BRUT : le service ajoute déjà les %...%
+	    Page<EncaisseDTO> result = service.searchPeriode(
+	            keyword, startDate, endDate, PageRequest.of(page, pageSize));
+
+	    Map<String, Object> body = new HashMap<>();
+	    body.put("content", result.getContent());
+	    body.put("number", result.getNumber());
+	    body.put("totalPages", result.getTotalPages());
+	    body.put("totalElements", result.getTotalElements());
+	    return body;
+	}
+
+	
+	@GetMapping(value = "/a-encaisser/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
+	@ResponseBody
+	public Map<String, Object> searchAEncaisserAjax(
+	        @AuthenticationPrincipal UserPrincipal principal,
+	        @RequestParam(value = "page", defaultValue = "0") int page,
+	        @RequestParam(value = "keyword", required = false) String keyword,
+	        @RequestParam(value = "periodeType", required = false) String periodeType,
+	        @RequestParam(value = "dateSemaine", required = false)
+	        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateSemaine,
+	        @RequestParam(value = "mois", required = false) String mois) {
+
+	    int pageSize = 8;
+
+	    LocalDate startDate = null;
+	    LocalDate endDate = null;
+
+	    if ("SEMAINE".equals(periodeType)) {
+	        if (dateSemaine == null) {
+	            dateSemaine = LocalDate.now().with(DayOfWeek.MONDAY);
+	        }
+	        startDate = dateSemaine.with(DayOfWeek.MONDAY);
+	        endDate = dateSemaine.with(DayOfWeek.SUNDAY);
+	    }
+
+	    if ("MOIS".equals(periodeType) && mois != null && !mois.isBlank()) {
+	        YearMonth ym = YearMonth.parse(mois);
+	        startDate = ym.atDay(1);
+	        endDate = ym.atEndOfMonth();
+	    }
+
+	    // On passe le mot-clé BRUT : le service ajoute déjà les %...%
+	    Page<EncaisseDTO> result = service.search(
+	            keyword, startDate, endDate, PageRequest.of(page, pageSize));
+
+	    Map<String, Object> body = new HashMap<>();
+	    body.put("content", result.getContent());
+	    body.put("number", result.getNumber());
+	    body.put("totalPages", result.getTotalPages());
+	    body.put("totalElements", result.getTotalElements());
+	    return body;
+	}
+
+	
 }

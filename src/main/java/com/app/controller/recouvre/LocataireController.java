@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
@@ -71,7 +72,7 @@ public class LocataireController {
         this.prfService = prfService;
     }
        
-    
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT)")
     @GetMapping
     public String listLocataires(
             @RequestParam(defaultValue = "0") int page,
@@ -91,6 +92,7 @@ public class LocataireController {
     
     
     // FORMULAIRE DE CREATION
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT)")
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         model.addAttribute("locataire", new Locataire());
@@ -100,6 +102,7 @@ public class LocataireController {
     }
 
     
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT) or @auth.canEdit(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT)")
     @PostMapping("/save")
     public String saveLocataire(
             @ModelAttribute("locataire") Locataire locataire,
@@ -140,6 +143,7 @@ public class LocataireController {
     }
 
 
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT)")
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable("id") int id, Model model) {
         Locataire locataire = service.findById(id)
@@ -163,6 +167,7 @@ public class LocataireController {
     }
 
     // SUPPRESSION
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).LOCATAIRE_ENROLEMENT)")
     @GetMapping("/delete/{id}")
     public String deleteLocataire(@PathVariable("id") int id, RedirectAttributes redirectAttrs) {
         service.delete(id);
@@ -172,40 +177,7 @@ public class LocataireController {
         return "redirect:" + Routes.ROUTE_LOCATAIRE;
     }
    
-    
-   /*@GetMapping(value = "/api/locataires", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public Map<String, Object> searchLocataire(@RequestParam String term) {
-
-        Page<Locataire> page = service.search(term, PageRequest.of(0, 50));
-
-        List<Map<String, Object>> results = page.getContent().stream()
-                .map(l -> {
-                    Map<String, Object> m = new HashMap<>();
-                    m.put("id", l.getId());
-                    m.put("text", l.getPrenom() + " " + l.getNom());
-                    m.put("telephone", l.getTelephone());   // ✅ AJOUTÉ
-                    m.put("email", l.getEmail());           // ✅ AJOUTÉ
-                    return m;
-                })
-                .collect(Collectors.toList());
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("results", results);
-
-        return response;
-    }
-
-    @GetMapping(value = "/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
-    @ResponseBody
-    public Page<Locataire> search(
-            @RequestParam(required = false) String keyword,
-            @PageableDefault(size = 8) Pageable pageable) {
-
-        return service.searchLocataire(keyword, pageable);
-    }*/
-    
-    
+    @PreAuthorize("isAuthenticated()")
     @GetMapping(value = "/api/locataires", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Map<String, Object> searchLocataire(
@@ -229,6 +201,7 @@ public class LocataireController {
         return Map.of("results", results);
     }
    
+    
     @GetMapping(value = "/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Map<String, Object> search(

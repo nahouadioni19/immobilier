@@ -15,106 +15,196 @@
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
 
-    <!-- STYLES D'IMPRESSION -->
     <style>
-        .recu {
-            background: #fff;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            padding: 25px;
-            margin-bottom: 25px;
-            page-break-after: always;
-            break-after: page;
+        .dash {
+            --g-700: #14532d;
+            --g-600: #15803d;
+            --g-100: #dcfce7;
+            --g-50:  #f0fdf4;
+            --ink:   #1f2937;
+            --muted: #6b7280;
+            --line:  #e5e7eb;
+            --soft:  #f8fafc;
+            --brand: #f77f00;
         }
 
-        .recu:last-child {
-            page-break-after: auto;
-            break-after: auto;
+        /* ---------- En-tête de page ---------- */
+        .dash .dash-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .dash .dash-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: var(--brand); color: #fff; font-size: 1.4rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .dash-title { margin: 0; font-size: 1.45rem; font-weight: 700; color: var(--ink); }
+        .dash .dash-sub   { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+
+        /* ---------- Cartes de synthèse ---------- */
+        .dash .kpis {
+            display: grid; gap: 14px; margin-bottom: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        }
+        .dash .kpi {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        }
+        .dash .kpi-ico {
+            width: 44px; height: 44px; border-radius: 12px; font-size: 1.25rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .kpi-ico.green  { background: var(--g-100); color: var(--g-600); }
+        .dash .kpi-ico.orange { background: #ffedd5; color: #c2410c; }
+        .dash .kpi-ico.blue   { background: #dbeafe; color: #1d4ed8; }
+        .dash .kpi-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .dash .kpi-value { font-size: 1.35rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+        .dash .kpi-note  { font-size: .78rem; color: var(--muted); }
+
+        /* ---------- Panneau de filtres ---------- */
+        .dash .panel {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04); margin-bottom: 18px;
+        }
+        .dash .panel-head {
+            padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--soft);
+            border-radius: 14px 14px 0 0; font-weight: 600; color: var(--ink);
+        }
+        .dash .panel-body { padding: 16px; }
+        .dash .btn-main { background: var(--g-700); border-color: var(--g-700); color: #fff; font-weight: 600; }
+        .dash .btn-main:hover { background: var(--g-600); border-color: var(--g-600); color: #fff; }
+
+        /* ---------- Barre d'actions ---------- */
+        .dash .actions-bar {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            padding: 14px 18px; box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        }
+        .dash .btn-print { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; }
+        .dash .btn-print:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+
+        .dash .empty-state { text-align: center; padding: 40px 10px; color: var(--muted); }
+
+        /* ---------- Reçu ---------- */
+        .dash .recu {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.06); margin-bottom: 24px; overflow: hidden;
+            page-break-after: always; break-after: page;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .dash .recu:last-child { page-break-after: auto; break-after: auto; }
+
+        .dash .recu-band {
+            background: var(--g-700); color: #fff; padding: 20px 28px;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            border-bottom: 4px solid var(--brand);
+        }
+        .dash .recu-brand { display: flex; align-items: center; gap: 14px; }
+        .dash .recu-logo {
+            height: 46px; max-width: 120px; object-fit: contain;
+            background: #fff; border-radius: 8px; padding: 4px;
+        }
+        .dash .recu-titre { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: .04em; }
+        .dash .recu-agence { margin: 2px 0 0; font-size: .85rem; opacity: .85; }
+        .dash .recu-num {
+            text-align: right; background: rgba(255,255,255,.14);
+            border-radius: 10px; padding: 8px 14px;
+        }
+        .dash .recu-num small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; opacity: .8; }
+        .dash .recu-num strong { font-size: 1.05rem; }
+
+        .dash .recu-body { padding: 26px 28px 28px; }
+        .dash .recu-intro { color: var(--muted); margin-bottom: 20px; }
+
+        .dash .infos {
+            display: grid; gap: 14px 24px; margin-bottom: 22px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .dash .info {
+            border-left: 3px solid var(--g-100); padding: 2px 0 2px 12px;
+        }
+        .dash .info-label {
+            font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted);
+        }
+        .dash .info-value { font-weight: 600; color: var(--ink); font-size: 1rem; }
+
+        .dash .montant-box {
+            background: var(--g-50); border: 2px solid var(--g-100); border-radius: 12px;
+            padding: 16px 20px; display: flex; justify-content: space-between;
+            align-items: center; gap: 12px; margin-bottom: 8px;
+        }
+        .dash .montant-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--g-700); font-weight: 600; }
+        .dash .montant-value { font-size: 1.8rem; font-weight: 800; color: var(--g-700); white-space: nowrap; }
+        .dash .montant-value small { font-size: .95rem; font-weight: 700; }
+
+        .dash .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 40px; }
+        .dash .signature {
+            text-align: center; color: var(--muted); font-size: .85rem;
+            padding-top: 70px; border-top: 1px dashed #9ca3af;
         }
 
-        .recu-entete {
-            margin-bottom: 25px;
+        .dash .recu-foot {
+            padding: 10px 28px; background: var(--soft); border-top: 1px solid var(--line);
+            font-size: .75rem; color: var(--muted); text-align: center;
         }
 
-        .recu-total {
-            font-size: 1.25rem;
-            font-weight: 700;
+        @media (max-width: 575.98px) {
+            .dash .infos { grid-template-columns: 1fr; }
+            .dash .recu-band { flex-direction: column; align-items: flex-start; }
+            .dash .recu-num { text-align: left; }
+            .dash .montant-box { flex-direction: column; align-items: flex-start; }
         }
 
+        /* ---------- Impression ---------- */
         @media print {
-            @page {
-                size: A4;
-                margin: 12mm;
-            }
+            @page { size: A4; margin: 10mm; }
 
-            body {
+            /* le layout fige la hauteur et masque le débordement : on libère tout */
+            html, body {
+                height: auto !important; overflow: visible !important;
                 background: #fff !important;
-                font-size: 12pt;
+            }
+            .app-navbar, .app-sidebar, #sidebarOffcanvas, .no-print { display: none !important; }
+            .app-layout {
+                display: block !important; height: auto !important;
+                margin-top: 0 !important; overflow: visible !important;
+            }
+            .app-content {
+                height: auto !important; overflow: visible !important;
+                padding: 0 !important; background: #fff !important;
             }
 
-            .no-print,
-            header,
-            nav,
-            footer,
-            .sidebar {
-                display: none !important;
-            }
+            .dash.container { max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
 
-            .container {
-                width: 100% !important;
-                max-width: 100% !important;
-                margin: 0 !important;
-                padding: 0 !important;
+            .dash .recu {
+                box-shadow: none !important; margin: 0 !important;
+                border: 1px solid #999 !important; border-radius: 0 !important;
             }
-
-            .recu {
-                border: 1px solid #999 !important;
-                border-radius: 0 !important;
-                margin: 0 !important;
-                padding: 15mm !important;
-                box-shadow: none !important;
-                page-break-after: always;
-                break-after: page;
-            }
-
-            .recu:last-child {
-                page-break-after: auto;
-                break-after: auto;
-            }
+            .dash .recu-body { padding: 12mm 14mm 14mm; }
         }
     </style>
 
-    <div class="container my-4">
+    
+	<div class="container my-4 dash">
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
+        <!-- En-tête -->
+        <div class="dash-head no-print">
+            <div class="dash-icon"><i class="bi bi-receipt"></i></div>
             <div>
-                <h4>Reçus annuels par locataire</h4>
-                <p class="text-muted mb-0">
-                    Consultation et impression des paiements annuels.
-                </p>
+                <h2 class="dash-title">Reçus annuels par locataire</h2>
+                <p class="dash-sub">Consultation et impression des paiements annuels</p>
             </div>
         </div>
 
-        <!-- FORMULAIRE DE RECHERCHE -->
-        <div class="card shadow-sm mb-4 no-print">
-            <div class="card-body">
-
-                <form th:action="@{/recouvrements/recus-annuels}"
-                      method="get"
-                      class="row g-3">
+        <!-- Filtres -->
+        <div class="panel no-print">
+            <div class="panel-head"><i class="bi bi-funnel me-2"></i>Recherche</div>
+            <div class="panel-body">
+                <form th:action="@{/recouvrements/recus-annuels}" method="get" class="row g-3">
 
                     <div class="col-md-7">
-                        <label for="locataireSelect" class="form-label">
-                            Locataire
-                        </label>
-
-                        <select id="locataireSelect"
-                                name="locataireId"
-                                class="form-select"
-                                required>
+                        <label for="locataireSelect" class="form-label fw-semibold">Locataire</label>
+                        <select id="locataireSelect" name="locataireId" class="form-select" required>
                             <option value=""></option>
-                            <!-- Conserve le locataire choisi après le rechargement
-                                 (nécessite "locataireNom" dans le modèle du contrôleur) -->
                             <option th:if="${locataireId != null and locataireNom != null}"
                                     th:value="${locataireId}"
                                     th:text="${locataireNom}"
@@ -123,158 +213,158 @@
                     </div>
 
                     <div class="col-md-3">
-                        <label for="annee" class="form-label">
-                            Année
-                        </label>
-
-                        <select id="annee"
-                                name="annee"
-                                class="form-select"
-                                required>
-
+                        <label for="annee" class="form-label fw-semibold">Année</label>
+                        <select id="annee" name="annee" class="form-select" required>
                             <option th:each="a : ${#numbers.sequence(annee, 2020, -1)}"
                                     th:value="${a}"
                                     th:selected="${annee == a}"
                                     th:text="${a}">
                             </option>
-
                         </select>
                     </div>
 
                     <div class="col-md-2 d-flex align-items-end">
-                        <button type="submit"
-                                class="btn btn-primary w-100">
-                            Rechercher
+                        <button type="submit" class="btn btn-main w-100">
+                            <i class="bi bi-search me-1"></i> Rechercher
                         </button>
                     </div>
 
                 </form>
-
             </div>
         </div>
 
-        <!-- RESULTATS -->
+        <!-- RÉSULTATS -->
         <div th:if="${locataireId != null}">
 
-            <div class="alert alert-info no-print"
-                 th:if="${#lists.isEmpty(encaisses)}">
-                Aucun encaissement transmis trouvé pour ce locataire
-                au cours de l'année sélectionnée.
+            <!-- Aucun résultat -->
+            <div class="panel no-print" th:if="${#lists.isEmpty(encaisses)}">
+                <div class="empty-state">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    Aucun encaissement transmis trouvé pour ce locataire
+                    au cours de l'année sélectionnée.
+                </div>
             </div>
 
             <div th:if="${not #lists.isEmpty(encaisses)}">
 
-                <div class="card shadow-sm mb-4 no-print">
-                    <div class="card-body d-flex justify-content-between
-                                align-items-center flex-wrap gap-3">
-
+                <!-- Synthèse -->
+                <div class="kpis no-print">
+                    <div class="kpi">
+                        <div class="kpi-ico blue"><i class="bi bi-receipt"></i></div>
                         <div>
-                            <strong>
-                                <span th:text="${#lists.size(encaisses)}">0</span>
-                                reçu(s)
-                            </strong>
-
-                            <div class="recu-total mt-1">
-                                Total encaissé :
-                                <span th:text="${#numbers.formatDecimal(
-                                    totalAnnuel, 0, 'WHITESPACE', 0, 'POINT')}">
-                                </span>
-                                FCFA
-                            </div>
+                            <div class="kpi-label">Reçus</div>
+                            <div class="kpi-value" th:text="${#lists.size(encaisses)}">0</div>
+                            <div class="kpi-note">paiements enregistrés</div>
                         </div>
-
-                        <button type="button"
-                                class="btn btn-success"
-                                onclick="window.print()">
-                            <i class="bi bi-printer"></i>
-                            Imprimer tous les reçus
-                        </button>
-
                     </div>
+                    <div class="kpi">
+                        <div class="kpi-ico green"><i class="bi bi-cash-coin"></i></div>
+                        <div>
+                            <div class="kpi-label">Total encaissé</div>
+                            <div class="kpi-value"
+                                 th:text="${#numbers.formatDecimal(totalAnnuel, 0, 'WHITESPACE', 0, 'POINT')}">0</div>
+                            <div class="kpi-note">FCFA</div>
+                        </div>
+                    </div>
+                    <div class="kpi">
+                        <div class="kpi-ico orange"><i class="bi bi-calendar3"></i></div>
+                        <div>
+                            <div class="kpi-label">Année</div>
+                            <div class="kpi-value" th:text="${annee}">2026</div>
+                            <div class="kpi-note" th:text="${locataireNom != null ? locataireNom : ' '}">&nbsp;</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barre d'actions -->
+                <div class="actions-bar no-print">
+                    <div class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Un reçu par page, prêt à être imprimé.
+                    </div>
+                    <button type="button" class="btn btn-print" onclick="window.print()">
+                        <i class="bi bi-printer-fill me-1"></i> Imprimer tous les reçus
+                    </button>
                 </div>
 
                 <!-- UN REÇU PAR ENCAISSEMENT -->
                 <div th:each="e : ${encaisses}" class="recu">
 
-                    <div class="recu-entete text-center">
-                        <h3>REÇU DE PAIEMENT</h3>
-                        <p class="mb-2">
-                            Gestion immobilière - IMMONET
+                    <div class="recu-band">
+                        <div class="recu-brand">
+                            <img class="recu-logo" th:src="@{/images/massi_logo.png}" alt=""
+                                 onerror="this.style.display='none'">
+                            <div>
+                                <h3 class="recu-titre">REÇU DE PAIEMENT</h3>
+                                <p class="recu-agence">Gestion immobilière - IMMONET</p>
+                            </div>
+                        </div>
+                        <div class="recu-num">
+                            <small>N° du reçu</small>
+                            <strong th:text="${e.identification != null
+                                ? e.identification.ideNumero
+                                : 'Non renseigné'}"></strong>
+                        </div>
+                    </div>
+
+                    <div class="recu-body">
+
+                        <p class="recu-intro">
+                            Nous reconnaissons avoir reçu le paiement enregistré ci-dessous.
                         </p>
 
-                        <strong>
-                            N° du reçu :
-                            <span th:text="${e.identification != null
-                                ? e.identification.ideNumero
-                                : 'Non renseigné'}">
-                            </span>
-                        </strong>
+                        <div class="infos">
+                            <div class="info">
+                                <div class="info-label">Locataire</div>
+                                <div class="info-value"
+                                     th:text="${e.bail.locataire.prenom + ' ' + e.bail.locataire.nom}"></div>
+                            </div>
+                            <div class="info">
+                                <div class="info-label">Date du paiement</div>
+                                <div class="info-value"
+                                     th:text="${#temporals.format(e.encDate, 'dd/MM/yyyy')}"></div>
+                            </div>
+                            <div class="info">
+                                <div class="info-label">Appartement</div>
+                                <div class="info-value"
+                                     th:text="${e.bail.appartement != null
+                                         ? e.bail.appartement.numAppart
+                                         : 'Non renseigné'}"></div>
+                            </div>
+                            <div class="info">
+                                <div class="info-label">Mode de paiement</div>
+                                <div class="info-value"
+                                     th:text="${e.encMode != null ? e.encMode : 'Non renseigné'}"></div>
+                            </div>
+                            <div class="info">
+                                <div class="info-label">Agent de recouvrement</div>
+                                <div class="info-value"
+                                     th:text="${e.utilisateur != null
+                                         ? e.utilisateur.prenoms + ' ' + e.utilisateur.nom
+                                         : 'Non renseigné'}"></div>
+                            </div>
+                        </div>
+
+                        <div class="montant-box">
+                            <div class="montant-label">Montant encaissé</div>
+                            <div class="montant-value">
+                                <span th:text="${#numbers.formatDecimal(
+                                    e.encMontant != null ? e.encMontant : 0,
+                                    0, 'WHITESPACE', 0, 'POINT')}"></span>
+                                <small>FCFA</small>
+                            </div>
+                        </div>
+
+                        <div class="signatures">
+                            <div class="signature">Signature du locataire</div>
+                            <div class="signature">Signature et cachet de l'agence</div>
+                        </div>
+
                     </div>
 
-                    <hr>
-
-                    <p>
-                        Nous reconnaissons avoir reçu le paiement
-                        enregistré ci-dessous.
-                    </p>
-
-                    <p>
-                        <strong>Locataire :</strong>
-                        <span th:text="${e.bail.locataire.prenom
-                            + ' ' + e.bail.locataire.nom}">
-                        </span>
-                    </p>
-
-                    <p>
-                        <strong>Date du paiement :</strong>
-                        <span th:text="${#temporals.format(
-                            e.encDate, 'dd/MM/yyyy')}">
-                        </span>
-                    </p>
-
-                    <p>
-                        <strong>Appartement :</strong>
-                        <span th:text="${e.bail.appartement != null
-                            ? e.bail.appartement.numAppart
-                            : 'Non renseigné'}">
-                        </span>
-                    </p>
-
-                    <p>
-                        <strong>Mode de paiement :</strong>
-                        <span th:text="${e.encMode != null
-                            ? e.encMode : 'Non renseigné'}">
-                        </span>
-                    </p>
-
-                    <div class="mt-4 p-3 border rounded">
-                        <strong>Montant encaissé :</strong>
-
-                        <div class="recu-total mt-2">
-                            <span th:text="${#numbers.formatDecimal(
-                                e.encMontant != null ? e.encMontant : 0,
-                                0, 'WHITESPACE', 0, 'POINT')}">
-                            </span>
-                            FCFA
-                        </div>
-                    </div>
-
-                    <p class="mt-4">
-                        <strong>Agent de recouvrement :</strong>
-                        <span th:text="${e.utilisateur != null
-                            ? e.utilisateur.prenoms + ' ' + e.utilisateur.nom
-                            : 'Non renseigné'}">
-                        </span>
-                    </p>
-
-                    <div class="row mt-5">
-                        <div class="col-6 text-center">
-                            Signature du locataire
-                        </div>
-
-                        <div class="col-6 text-center">
-                            Signature et cachet de l'agence
-                        </div>
+                    <div class="recu-foot">
+                        Document généré le
+                        <span th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy')}"></span>
                     </div>
 
                 </div>
@@ -284,7 +374,6 @@
 
     </div>
 
-    <!-- SCRIPTS (obligatoirement DANS le fragment "content") -->
     <!-- Supprimez la ligne jQuery si votre layout.html le charge déjà -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -312,30 +401,38 @@
                     errorLoading: function () { return "Les résultats n'ont pas pu être chargés."; }
                 },
 
-                ajax: {
-                    url: /*[[@{/locataires/api/locataires}]]*/ "",
-                    dataType: "json",
+                /*ajax: {
+                    url: /*[[@{/locataires/api/locataires}]]*/ /*"",*/
+                    /*dataType: "json",
                     delay: 250,
-
-                    data: function (params) {
-                        return { term: params.term };
-                    },
-
+                    data: function (params) { return { term: params.term }; },
                     processResults: function (data) {
                         return data.results ? data : { results: data };
-                    }
-                }
+            		},
+				    error: function (xhr) {
+				        console.error("Recherche locataires : HTTP", xhr.status, xhr.responseURL);
+				    }
+                }*/
+				
+				ajax: {
+				    url: /*[[@{/locataires/api/locataires}]]*/ "",
+				    dataType: "json",
+				    delay: 250,
+				    data: function (params) { return { term: params.term }; },
+				    processResults: function (data) {
+				        return data.results ? data : { results: data };
+				    },
+				    error: function (xhr) {
+				        console.error("Recherche locataires : HTTP", xhr.status, xhr.responseURL);
+				    }
+				}
+				
             });
 
-            // Ouvrir automatiquement la zone de saisie
             $locataire.on("select2:open", function () {
                 setTimeout(function () {
-                    const champ = document.querySelector(
-                        ".select2-container--open .select2-search__field"
-                    );
-                    if (champ) {
-                        champ.focus();
-                    }
+                    const champ = document.querySelector(".select2-container--open .select2-search__field");
+                    if (champ) champ.focus();
                 }, 0);
             });
         });

@@ -617,7 +617,8 @@ public class EncaisseService extends BaseService<Encaisse>{
 	    // =========================
 	    // SI PAS DIRECTEUR
 	    // =========================
-	    if (!userConnected.hasRole("DIREC")) {
+	    //if (!userConnected.hasRole("DIREC")) {
+	    if (!userConnected.hasAnyRole("DIREC", "JURID")) {
 	        agentId = userConnected.getId();
 
 	        // voit tous les statuts
@@ -661,7 +662,7 @@ public class EncaisseService extends BaseService<Encaisse>{
 	    // SI PAS DIRECTEUR
 	    // =========================
 
-	    if (!userConnected.hasRole("DIREC")) {
+	    if (!userConnected.hasAnyRole("DIREC", "JURID")) {
 	        agentId = userConnected.getId();
 	    }
 

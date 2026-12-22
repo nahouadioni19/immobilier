@@ -162,7 +162,7 @@ public class LocataireService extends BaseService<Locataire> {
         } else {
             page = repo.search(keyword.trim(), agenceId, pageable);
         }
-
+        
         return page.map(this::toDTO);
     }
 

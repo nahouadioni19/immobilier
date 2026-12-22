@@ -5,7 +5,7 @@ public enum ActionMenu {
     EDIT("Modifier"),
     DELETE("Supprimer"),
     VIEW("Consulter"),
-    PRINT("Editer"),
+    PRINT("Imprimer"),
     VALIDATE("Valider"),
     REJECT("Rejeter"),
     TRANSMIT("Transmettre"),

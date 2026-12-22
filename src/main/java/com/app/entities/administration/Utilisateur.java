@@ -149,7 +149,7 @@ public class Utilisateur extends BaseEntity implements UserDetails {
     // -----------------------
     // Implémentation UserDetails
     // -----------------------
-    @Override
+    /*@Override
     @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {
         if (assignations == null) return Collections.emptyList();
@@ -157,7 +157,7 @@ public class Utilisateur extends BaseEntity implements UserDetails {
                 .filter(a -> a.getRole() != null && a.getRole().getCode() != null)
                 .map(a -> new SimpleGrantedAuthority("ROLE_" + a.getRole().getCode().toUpperCase()))
                 .collect(Collectors.toList());
-    }
+    }*/
 
     @Override
     public String getPassword() {
@@ -215,6 +215,24 @@ public class Utilisateur extends BaseEntity implements UserDetails {
                         .anyMatch(code ->
                                 code.equalsIgnoreCase(a.getRole().getCode())
                         ));
+    }
+    
+    
+ // import java.util.Set; import org.springframework.security.core.GrantedAuthority;
+
+    @Transient
+    @JsonIgnore
+    private transient Set<GrantedAuthority> loadedAuthorities;
+
+    @Override
+    @JsonIgnore
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (loadedAuthorities != null) return loadedAuthorities;   // chargées au login
+        if (assignations == null) return Collections.emptyList();
+        return assignations.stream()
+                .filter(a -> a.getRole() != null && a.getRole().getCode() != null)
+                .map(a -> new SimpleGrantedAuthority("ROLE_" + a.getRole().getCode().toUpperCase()))
+                .collect(Collectors.toList());
     }
     
 }

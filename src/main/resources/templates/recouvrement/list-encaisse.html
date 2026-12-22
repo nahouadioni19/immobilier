@@ -4,443 +4,667 @@
       layout:decorate="~{layout}">
 
 <body>
-	<!-- Fragment spécifique à cette page -->
-	 <section layout:fragment="content">
-			<div class="container my-2">
-				<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-				    <!-- Titre -->
-				    <h2 class="mb-2 mb-md-0">Gestion des recouvrements</h2>
-				    <!-- Bouton Nouveau 
-				    <a th:href="@{/recouvrements/create}" class="btn btn-primary ms-2">Nouveau</a> -->
-
-				</div>
-				
-				<hr style="border: 1px solid rgb(192, 192, 192);">
-										
-				<fieldset style="border: 1px solid #ccc; padding: 10px; border-radius: 10px;">
-					    
-					<form id="filterForm"
-					      method="get"
-					      th:action="@{/recouvrements/encaissements}"
-					      class="mb-3">
-
-					    <input type="hidden" name="page" value="0">
-
-					    <!-- Période -->
-					    <div class="card border-primary shadow-sm mb-3">
-
-					        <div class="card-header bg-primary text-white">
-					            <i class="bi bi-calendar-range-fill me-2"></i>
-					            Période de calcul
-					        </div>
-
-					        <div class="card-body">
-
-					            <div class="row align-items-end">
-
-					                <!-- Choix période -->
-					                <div class="col-md-2">
-
-					                    <label class="form-label fw-semibold">
-					                        Type de période
-					                    </label>
-
-					                    <div class="d-flex gap-4">
-
-					                        <div class="form-check">
-
-					                            <input class="form-check-input"
-					                                   type="radio"
-					                                   id="periodeMois"
-					                                   name="periodeType"
-					                                   value="MOIS"
-					                                   th:checked="${periodeType == null || periodeType == 'MOIS'}">
-
-					                            <label class="form-check-label"
-					                                   for="periodeMois">
-					                                Mois
-					                            </label>
-
-					                        </div>
-
-					                        <div class="form-check">
-
-					                            <input class="form-check-input"
-					                                   type="radio"
-					                                   id="periodeSemaine"
-					                                   name="periodeType"
-					                                   value="SEMAINE"
-					                                   th:checked="${periodeType == 'SEMAINE'}">
-
-					                            <label class="form-check-label"
-					                                   for="periodeSemaine">
-					                                Semaine
-					                            </label>
-
-					                        </div>
-
-					                    </div>
-
-					                </div>
-
-					                <!-- Valeur -->
-					                <div class="col-md-3">
-
-					                    <div id="moisBlock" style="display:none;">
-
-					                        <label class="form-label fw-semibold">
-					                            Mois
-					                        </label>
-
-					                        <input type="month"
-					                               class="form-control"
-					                               name="mois"
-					                               th:value="${mois}">
-
-					                    </div>
-
-					                    <div id="semaineBlock" style="display:none;">
-
-					                        <label class="form-label fw-semibold">
-					                            Semaine
-					                        </label>
-
-					                        <select name="dateSemaine"
-					                                class="form-select">
-
-					                            <option value="">
-					                                Sélectionner une semaine
-					                            </option>
-
-					                            <option th:each="s : ${semaines}"
-					                                    th:value="${s.dateDebut}"
-					                                    th:text="${s.libelle}"
-					                                    th:selected="${dateSemaine != null and s.dateDebut.equals(dateSemaine)}">
-					                            </option>
-
-					                        </select>
-
-					                    </div>
-
-					                </div>
-
-					                <!-- Recherche -->
-					                <div class="col-md-4">
-
-					                    <label class="form-label fw-semibold">
-					                        Locataire
-					                    </label>
-
-					                    <input type="text"
-					                           name="keyword"
-					                           class="form-control"
-					                           placeholder="Nom ou prénom"
-					                           th:value="${keyword}">
-
-					                </div>
-									
-									
-									<div class="col-md-2">
-
-								        <!--<button type="submit"
-								                class="btn btn-primary">
-								            <i class="bi bi-search me-1"></i>
-								            Rechercher
-								        </button>-->
-
-								        <a th:href="@{/recouvrements/encaissements}"
-								           class="btn btn-secondary">
-								            <i class="bi bi-arrow-clockwise me-1"></i>
-								            Réinitialiser
-								        </a>
-
-								    </div>
-
-					            </div>
-
-					        </div>
-
-					    </div>
-
-					    
-
-					</form>
-					
-				    <table class="table">
-				        <thead class="table-success">
-				        <tr>
-				            <th>Locataire</th>
-							<th>Bailleur</th>
-							<th>Localisation</th>
-				            <th>Date</th>
-				            <th style="text-align: center;">Recouvré</th>
-							<th>Agent</th>
-				        </tr>
-				        </thead>
-				        <tbody>				        
-						<tr th:each="encaisse : ${encaissesPage.content}">
-				            <td th:text="${encaisse.locataireNom +' '+ encaisse.locatairePrenom}"></td>
-							<td th:text="${encaisse.bailleurNom +' '+encaisse.bailleurPrenom}"></td>
-							<td th:text="${encaisse.immeubleLocalisation}"></td>
-							<td th:text="${#temporals.format(encaisse.encDate, 'dd/MM/yyyy')}"></td>
-							<td class="format-fr" th:text="${encaisse.encMontant}" style="text-align: center;">0</td>
-							<td th:text="${encaisse.utilisateurNom +' '+ encaisse.utilisateurPrenoms}"></td>							
-				        </tr>
-						<tr th:if="${#lists.isEmpty(encaissesPage.content)}">
-					        <td colspan="5" class="text-center">Aucun recouvrement trouvé.</td>
-					    </tr>
-				    </tbody>
-				 </table>
-				 
-				 
-				 <!-- Pagination -->
-				 <div class="d-flex justify-content-center mt-3" th:if="${encaissesPage.totalElements > 0}">
-				     <ul class="pagination">
-
-				         <!-- Précédent -->
-				         <li class="page-item"
-				             th:classappend="${encaissesPage.first} ? 'disabled'">
-				             <a class="page-link"
-				                th:href="@{/recouvrements/encaissements(
-				                     page=${encaissesPage.number - 1},
-				                     agentId=${selectedAgent},
-				                     keyword=${keyword},
-				                     periodeType=${periodeType},
-				                     dateSemaine=${dateSemaine},
-				                     mois=${mois}
-				                )}">
-				                 &laquo;
-				             </a>
-				         </li>
-
-				         <!-- Première page -->
-				         <li class="page-item"
-				             th:if="${encaissesPage.number > 2}">
-				             <a class="page-link"
-				                th:href="@{/recouvrements/encaissements(
-				                     page=0,
-				                     agentId=${selectedAgent},
-				                     keyword=${keyword},
-				                     periodeType=${periodeType},
-				                     dateSemaine=${dateSemaine},
-				                     mois=${mois}
-				                )}">
-				                 1
-				             </a>
-				         </li>
-
-				         <!-- ... -->
-				         <li class="page-item disabled"
-				             th:if="${encaissesPage.number > 3}">
-				             <span class="page-link">...</span>
-				         </li>
-
-				         <!-- Pages autour -->
-				         <li class="page-item"
-				             th:each="i : ${#numbers.sequence(
-				                 T(java.lang.Math).max(0, encaissesPage.number - 2),
-				                 T(java.lang.Math).min(encaissesPage.totalPages - 1, encaissesPage.number + 2)
-				             )}"
-				             th:classappend="${i == encaissesPage.number} ? 'active'">
-
-				             <a class="page-link"
-				                th:text="${i + 1}"
-				                th:href="@{/recouvrements/encaissements(
-				                     page=${i},
-				                     agentId=${selectedAgent},
-				                     keyword=${keyword},
-				                     periodeType=${periodeType},
-				                     dateSemaine=${dateSemaine},
-				                     mois=${mois}
-				                )}">
-				             </a>
-
-				         </li>
-
-				         <!-- ... -->
-				         <li class="page-item disabled"
-				             th:if="${encaissesPage.number < encaissesPage.totalPages - 4}">
-				             <span class="page-link">...</span>
-				         </li>
-
-				         <!-- Dernière page -->
-				         <li class="page-item"
-				             th:if="${encaissesPage.number < encaissesPage.totalPages - 3}">
-				             <a class="page-link"
-				                th:text="${encaissesPage.totalPages}"
-				                th:href="@{/recouvrements/encaissements(
-				                     page=${encaissesPage.totalPages - 1},
-				                     agentId=${selectedAgent},
-				                     keyword=${keyword},
-				                     periodeType=${periodeType},
-				                     dateSemaine=${dateSemaine},
-				                     mois=${mois}
-				                )}">
-				             </a>
-				         </li>
-
-				         <!-- Suivant -->
-				         <li class="page-item"
-				             th:classappend="${encaissesPage.last} ? 'disabled'">
-				             <a class="page-link"
-				                th:href="@{/recouvrements/encaissements(
-				                     page=${encaissesPage.number + 1},
-				                     agentId=${selectedAgent},
-				                     keyword=${keyword},
-				                     periodeType=${periodeType},
-				                     dateSemaine=${dateSemaine},
-				                     mois=${mois}
-				                )}">
-				                 &raquo;
-				             </a>
-				         </li>
-
-				     </ul>
-				 </div>
-
-				
-				</fieldset> 
-			</div>
-			
-			<script>
-				document.querySelectorAll('.format-fr').forEach(td => {
-			    const value = parseFloat(td.textContent.replace(/\s/g,'')); // supprime espaces éventuels
-			    if (!isNaN(value)) {
-			        td.textContent = value.toLocaleString('fr-FR');
-			    }
-			});
-			</script>
-			
-			<!-- SweetAlert2 -->
-		    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-			
-			<div th:if="${successMessage}" th:text="${successMessage}" id="successMessage" style="display:none;"></div>
-					
-			<script>
-				document.addEventListener("DOMContentLoaded", function () {
-
-				    const form = document.getElementById("filterForm");
-
-				    const radios = document.querySelectorAll("input[name='periodeType']");
-
-				    const semaineBlock = document.getElementById("semaineBlock");
-				    const moisBlock = document.getElementById("moisBlock");
-
-				    const dateSemaine = document.querySelector("select[name='dateSemaine']");
-				    const mois = document.querySelector("input[name='mois']");
-				    const keyword = document.querySelector("input[name='keyword']");
-				    const agent = document.querySelector("select[name='agentId']");
-
-				    function getPeriode() {
-
-				        const radio = document.querySelector("input[name='periodeType']:checked");
-
-				        return radio ? radio.value : null;
-				    }
-
-				    function toggle() {
-
-				        const periode = getPeriode();
-
-				        if (periode === "SEMAINE") {
-
-				            semaineBlock.style.display = "block";
-				            moisBlock.style.display = "none";
-
-				        } else {
-
-				            semaineBlock.style.display = "none";
-				            moisBlock.style.display = "block";
-				        }
-				    }
-
-				    function autoSelectWeek() {
-
-				        if (getPeriode() !== "SEMAINE") {
-				            return;
-				        }
-
-				        if (dateSemaine && !dateSemaine.value) {
-
-				            const today = new Date();
-
-				            const start = new Date(today);
-
-				            start.setDate(today.getDate() - today.getDay() + 1);
-
-				            const yyyy = start.getFullYear();
-				            const mm = String(start.getMonth() + 1).padStart(2, "0");
-				            const dd = String(start.getDate()).padStart(2, "0");
-
-				            const value = `${yyyy}-${mm}-${dd}`;
-
-				            for (const opt of dateSemaine.options) {
-
-				                if (opt.value === value) {
-
-				                    dateSemaine.value = value;
-				                    break;
-				                }
-				            }
-				        }
-				    }
-
-				    // Initialisation
-				    toggle();
-				    autoSelectWeek();
-
-				    // Changement de période
-				    radios.forEach(radio => {
-
-				        radio.addEventListener("change", function () {
-
-				            toggle();
-				            autoSelectWeek();
-
-				            if (getPeriode() !== "SEMAINE" && dateSemaine) {
-				                dateSemaine.value = "";
-				            }
-
-				            if (getPeriode() !== "MOIS" && mois) {
-				                mois.value = "";
-				            }
-
-				            form.submit();
-				        });
-
-				    });
-
-				    if (dateSemaine) {
-				        dateSemaine.addEventListener("change", () => form.submit());
-				    }
-
-				    if (mois) {
-				        mois.addEventListener("change", () => form.submit());
-				    }
-
-				    if (agent) {
-				        agent.addEventListener("change", () => form.submit());
-				    }
-
-				    if (keyword) {
-
-				        let timer;
-
-				        keyword.addEventListener("input", function () {
-
-				            clearTimeout(timer);
-
-				            timer = setTimeout(() => form.submit(), 500);
-
-				        });
-				    }
-
-				});
-			</script>
-			
-
-	   
-	 </section>
-
+<section layout:fragment="content">
+
+    <style>
+        .dash {
+            --g-700: #14532d;
+            --g-600: #15803d;
+            --g-100: #dcfce7;
+            --g-50:  #f0fdf4;
+            --ink:   #1f2937;
+            --muted: #6b7280;
+            --line:  #e5e7eb;
+            --soft:  #f8fafc;
+            --brand: #f77f00;
+        }
+
+        /* ---------- En-tête ---------- */
+        .dash .dash-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .dash .dash-icon {
+            width: 48px; height: 48px; border-radius: 12px;
+            background: var(--brand); color: #fff; font-size: 1.4rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .dash-title { margin: 0; font-size: 1.45rem; font-weight: 700; color: var(--ink); }
+        .dash .dash-sub   { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+
+        /* ---------- Cartes de synthèse ---------- */
+        .dash .kpis {
+            display: grid; gap: 14px; margin-bottom: 18px;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        }
+        .dash .kpi {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            padding: 16px 18px; display: flex; align-items: center; gap: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04);
+        }
+        .dash .kpi-ico {
+            width: 44px; height: 44px; border-radius: 12px; font-size: 1.25rem;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .dash .kpi-ico.green  { background: var(--g-100); color: var(--g-600); }
+        .dash .kpi-ico.orange { background: #ffedd5; color: #c2410c; }
+        .dash .kpi-ico.blue   { background: #dbeafe; color: #1d4ed8; }
+        .dash .kpi-label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+        .dash .kpi-value { font-size: 1.35rem; font-weight: 700; color: var(--ink); line-height: 1.2; }
+        .dash .kpi-note  { font-size: .78rem; color: var(--muted); }
+
+        /* ---------- Panneaux ---------- */
+        .dash .panel {
+            background: #fff; border: 1px solid var(--line); border-radius: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.04); margin-bottom: 18px; overflow: hidden;
+        }
+        .dash .panel-head {
+            padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--soft);
+            font-weight: 600; color: var(--ink);
+        }
+        .dash .panel-body { padding: 16px; }
+
+        .dash .periode-toggle .btn { font-weight: 600; }
+        .dash .btn-check:checked + .btn-outline-success {
+            background: var(--g-700); border-color: var(--g-700); color: #fff;
+        }
+        .dash .btn-outline-success { color: var(--g-700); border-color: var(--g-700); }
+        .dash .btn-outline-success:hover { background: var(--g-100); color: var(--g-700); }
+
+        .dash .input-group-text { background: #fff; color: var(--muted); border-color: #d1d5db; }
+        .dash .form-control, .dash .form-select { border-color: #d1d5db; }
+
+        /* ---------- Tableau ---------- */
+        .dash .grid-wrap { max-height: 62vh; overflow: auto; }
+
+        .dash table.recouv {
+            width: 100%; min-width: 860px; margin: 0;
+            border-collapse: separate; border-spacing: 0; font-size: .9rem;
+        }
+        .dash table.recouv th,
+        .dash table.recouv td {
+            padding: 11px 12px; vertical-align: middle; background: #fff;
+            border-bottom: 1px solid var(--line); box-shadow: none;
+        }
+        .dash table.recouv thead th {
+            position: sticky; top: 0; z-index: 3;
+            background: var(--g-700); color: #fff; font-weight: 600;
+            white-space: nowrap; border-bottom: 0;
+        }
+        .dash table.recouv tbody tr:hover td { background: #f9fafb; }
+
+        .dash .tenant { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .dash .avatar {
+            width: 36px; height: 36px; min-width: 36px; border-radius: 50%;
+            background: #e0ecff; color: #1d4ed8; font-weight: 700; font-size: .8rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .dash .tenant-name {
+            font-weight: 600; color: var(--ink); text-transform: uppercase; font-size: .82rem;
+        }
+        .dash .bailleur-name { color: var(--ink); }
+        .dash .muted { color: var(--muted); }
+        .dash .loc { color: var(--muted); font-size: .85rem; }
+
+        .dash td.amt { text-align: center; }
+        .dash .pill {
+            display: inline-block; min-width: 90px; padding: 4px 12px; border-radius: 999px;
+            background: var(--g-100); color: var(--g-700); font-weight: 700;
+            font-variant-numeric: tabular-nums; font-size: .85rem;
+        }
+
+        .dash .state-row td { text-align: center; padding: 40px 10px; color: var(--muted); }
+
+        .dash .pager { display: flex; justify-content: center; padding: 6px 0 4px; }
+        .dash .pager .page-link { color: var(--g-700); }
+        .dash .pager .active .page-link { background: var(--g-700); border-color: var(--g-700); color: #fff; }
+    </style>
+
+    <div class="container my-2 dash">
+
+        <!-- En-tête -->
+        <div class="dash-head">
+            <div class="dash-icon"><i class="bi bi-cash-stack"></i></div>
+            <div>
+                <h2 class="dash-title">Gestion des recouvrements</h2>
+                <p class="dash-sub">Encaissements recouvrés par période</p>
+            </div>
+        </div>
+
+        <!-- Synthèse -->
+        <div class="kpis">
+            <div class="kpi">
+                <div class="kpi-ico blue"><i class="bi bi-receipt"></i></div>
+                <div>
+                    <div class="kpi-label">Recouvrements</div>
+                    <div class="kpi-value" id="kpiCount" th:text="${encaissesPage.totalElements}">0</div>
+                    <div class="kpi-note">selon les filtres</div>
+                </div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-ico green"><i class="bi bi-cash-coin"></i></div>
+                <div>
+                    <div class="kpi-label">Montant de la page</div>
+                    <div class="kpi-value" id="kpiMontant">0</div>
+                    <div class="kpi-note">FCFA</div>
+                </div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-ico orange"><i class="bi bi-layers"></i></div>
+                <div>
+                    <div class="kpi-label">Page</div>
+                    <div class="kpi-value" id="kpiPage"
+                         th:text="${encaissesPage.totalPages == 0 ? 0 : encaissesPage.number + 1} + ' / ' + ${encaissesPage.totalPages}">1 / 1</div>
+                    <div class="kpi-note">8 lignes par page</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres -->
+        <form id="filterForm"
+              method="get"
+              th:action="@{/recouvrements/encaissements}">
+
+            <input type="hidden" name="page" value="0">
+            <input type="hidden" name="agentId" th:value="${selectedAgent}">
+
+            <div class="panel">
+                <div class="panel-head">
+                    <i class="bi bi-calendar-range-fill me-2"></i>Période de calcul
+                </div>
+
+                <div class="panel-body">
+                    <div class="row g-3 align-items-end">
+
+                        <!-- Type de période -->
+                        <div class="col-12 col-md-3">
+                            <label class="form-label fw-semibold">Type de période</label>
+                            <div class="btn-group w-100 periode-toggle" role="group">
+
+                                <input class="btn-check" type="radio" id="periodeMois"
+                                       name="periodeType" value="MOIS" autocomplete="off"
+                                       th:checked="${periodeType == null || periodeType == 'MOIS'}">
+                                <label class="btn btn-outline-success" for="periodeMois">Mois</label>
+
+                                <input class="btn-check" type="radio" id="periodeSemaine"
+                                       name="periodeType" value="SEMAINE" autocomplete="off"
+                                       th:checked="${periodeType == 'SEMAINE'}">
+                                <label class="btn btn-outline-success" for="periodeSemaine">Semaine</label>
+
+                            </div>
+                        </div>
+
+                        <!-- Valeur période -->
+                        <div class="col-12 col-md-3">
+
+                            <div id="moisBlock" style="display:none;">
+                                <label class="form-label fw-semibold">Mois</label>
+                                <input type="month" class="form-control" name="mois" th:value="${mois}">
+                            </div>
+
+                            <div id="semaineBlock" style="display:none;">
+                                <label class="form-label fw-semibold">Semaine</label>
+                                <select name="dateSemaine" class="form-select">
+                                    <option value="">Sélectionner une semaine</option>
+                                    <option th:each="s : ${semaines}"
+                                            th:value="${s.dateDebut}"
+                                            th:text="${s.libelle}"
+                                            th:selected="${dateSemaine != null and s.dateDebut.equals(dateSemaine)}">
+                                    </option>
+                                </select>
+                            </div>
+
+                        </div>
+
+                        <!-- Recherche -->
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">Locataire</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" id="keyword" name="keyword"
+                                       class="form-control"
+                                       placeholder="Nom ou prénom"
+                                       autocomplete="off"
+                                       th:value="${keyword}">
+                            </div>
+                        </div>
+
+                        <!-- Réinitialiser -->
+                        <div class="col-12 col-md-2">
+                            <a th:href="@{/recouvrements/encaissements}" class="btn btn-secondary w-100">
+                                <i class="bi bi-arrow-clockwise me-1"></i>Réinitialiser
+                            </a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Tableau -->
+        <div class="panel">
+
+            <div class="grid-wrap">
+                <table class="recouv">
+                    <thead>
+                    <tr>
+                        <th>Locataire</th>
+                        <th>Bailleur</th>
+                        <th>Localisation</th>
+                        <th>Date</th>
+                        <th style="text-align:center;">Recouvré</th>
+                        <th>Agent</th>
+                    </tr>
+                    </thead>
+
+                    <tbody id="encaisseTableBody">
+
+                    <tr th:each="encaisse : ${encaissesPage.content}">
+
+                        <td>
+                            <div class="tenant">
+                                <div class="avatar"
+                                     th:text="${#strings.toUpperCase(
+                                         #strings.substring(encaisse.locataireNom ?: '', 0, #strings.length(encaisse.locataireNom ?: '') > 0 ? 1 : 0)
+                                         + #strings.substring(encaisse.locatairePrenom ?: '', 0, #strings.length(encaisse.locatairePrenom ?: '') > 0 ? 1 : 0))}">
+                                </div>
+                                <div class="tenant-name"
+                                     th:text="${encaisse.locataireNom + ' ' + encaisse.locatairePrenom}"></div>
+                            </div>
+                        </td>
+
+                        <td class="bailleur-name"
+                            th:text="${encaisse.bailleurNom + ' ' + encaisse.bailleurPrenom}"></td>
+
+                        <td class="loc">
+                            <i class="bi bi-geo-alt me-1"></i><span th:text="${encaisse.immeubleLocalisation}"></span>
+                        </td>
+
+                        <td>
+                            <i class="bi bi-calendar3 me-1 muted"></i><span
+                                th:text="${#temporals.format(encaisse.encDate, 'dd/MM/yyyy')}"></span>
+                        </td>
+
+                        <td class="amt">
+                            <span class="pill format-fr"
+                                  th:attr="data-montant=${encaisse.encMontant}"
+                                  th:text="${encaisse.encMontant}">0</span>
+                        </td>
+
+                        <td th:text="${encaisse.utilisateurNom + ' ' + encaisse.utilisateurPrenoms}"></td>
+
+                    </tr>
+
+                    <tr class="state-row" th:if="${#lists.isEmpty(encaissesPage.content)}">
+                        <td colspan="6">
+                            <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                            Aucun recouvrement trouvé.
+                        </td>
+                    </tr>
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div id="paginationContainer" class="pager"
+             th:style="${encaissesPage.totalPages > 1} ? '' : 'display:none'">
+
+            <ul class="pagination" th:if="${encaissesPage.totalPages > 1}">
+
+                <li class="page-item" th:classappend="${encaissesPage.first} ? 'disabled'">
+                    <a class="page-link" href="#" th:attr="data-page=${encaissesPage.number - 1}">&laquo;</a>
+                </li>
+
+                <li class="page-item" th:if="${encaissesPage.number > 2}">
+                    <a class="page-link" href="#" data-page="0">1</a>
+                </li>
+
+                <li class="page-item disabled" th:if="${encaissesPage.number > 3}">
+                    <span class="page-link">...</span>
+                </li>
+
+                <li class="page-item"
+                    th:each="i : ${#numbers.sequence(
+                        T(java.lang.Math).max(0, encaissesPage.number - 2),
+                        T(java.lang.Math).min(encaissesPage.totalPages - 1, encaissesPage.number + 2)
+                    )}"
+                    th:classappend="${i == encaissesPage.number} ? 'active'">
+                    <a class="page-link" href="#" th:text="${i + 1}" th:attr="data-page=${i}"></a>
+                </li>
+
+                <li class="page-item disabled"
+                    th:if="${encaissesPage.number < encaissesPage.totalPages - 4}">
+                    <span class="page-link">...</span>
+                </li>
+
+                <li class="page-item" th:if="${encaissesPage.number < encaissesPage.totalPages - 3}">
+                    <a class="page-link" href="#"
+                       th:text="${encaissesPage.totalPages}"
+                       th:attr="data-page=${encaissesPage.totalPages - 1}"></a>
+                </li>
+
+                <li class="page-item" th:classappend="${encaissesPage.last} ? 'disabled'">
+                    <a class="page-link" href="#" th:attr="data-page=${encaissesPage.number + 1}">&raquo;</a>
+                </li>
+
+            </ul>
+        </div>
+
+    </div>
+
+    <script th:inline="javascript">
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const form = document.getElementById("filterForm");
+            const radios = document.querySelectorAll("input[name='periodeType']");
+            const semaineBlock = document.getElementById("semaineBlock");
+            const moisBlock = document.getElementById("moisBlock");
+            const dateSemaine = document.querySelector("select[name='dateSemaine']");
+            const mois = document.querySelector("input[name='mois']");
+            const keyword = document.getElementById("keyword");
+            const tbody = document.getElementById("encaisseTableBody");
+            const paginationContainer = document.getElementById("paginationContainer");
+
+            const kpiCount = document.getElementById("kpiCount");
+            const kpiMontant = document.getElementById("kpiMontant");
+            const kpiPage = document.getElementById("kpiPage");
+
+            const contextPath = /*[[@{/}]]*/ "/";
+            const ajaxUrl = contextPath + "recouvrements/encaissements/api/search";
+
+            let timer = null;
+            let requestId = 0;
+
+            // =====================================================
+            // Utilitaires
+            // =====================================================
+            function esc(s) {
+                return String(s ?? "")
+                    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            }
+
+            function formatAmount(amount) {
+                if (amount == null || amount === "") return "0";
+                const value = Number(amount);
+                return isNaN(value) ? String(amount) : value.toLocaleString("fr-FR");
+            }
+
+            function formatDate(d) {
+                if (!d) return "";
+                if (Array.isArray(d)) {
+                    return String(d[2]).padStart(2, "0") + "/" +
+                           String(d[1]).padStart(2, "0") + "/" + d[0];
+                }
+                if (typeof d === "string") {
+                    const p = d.substring(0, 10).split("-");
+                    if (p.length === 3) return p[2] + "/" + p[1] + "/" + p[0];
+                }
+                return String(d);
+            }
+
+            function initials(nom, prenom) {
+                return (((nom || "").trim()[0] || "") + ((prenom || "").trim()[0] || "")).toUpperCase() || "?";
+            }
+
+            function stateRow(html, cls) {
+                tbody.innerHTML =
+                    `<tr class="state-row"><td colspan="6" class="${cls || ""}">${html}</td></tr>`;
+            }
+
+            // Formatage des montants rendus par Thymeleaf
+            document.querySelectorAll(".format-fr").forEach(el => {
+                const v = parseFloat(el.textContent.replace(/\s/g, "").replace(",", "."));
+                if (!isNaN(v)) el.textContent = v.toLocaleString("fr-FR");
+            });
+
+            // Montant de la page initiale
+            let sumInit = 0;
+            document.querySelectorAll("#encaisseTableBody [data-montant]").forEach(el => {
+                sumInit += Number(el.getAttribute("data-montant")) || 0;
+            });
+            kpiMontant.textContent = sumInit.toLocaleString("fr-FR");
+
+            // Le compteur initial vient du serveur : on le met en forme
+            const initCount = Number(kpiCount.textContent);
+            if (!isNaN(initCount)) kpiCount.textContent = initCount.toLocaleString("fr-FR");
+
+            // =====================================================
+            // Période
+            // =====================================================
+            function getPeriode() {
+                const radio = document.querySelector("input[name='periodeType']:checked");
+                return radio ? radio.value : null;
+            }
+
+            function toggle() {
+                const semaine = getPeriode() === "SEMAINE";
+                semaineBlock.style.display = semaine ? "block" : "none";
+                moisBlock.style.display = semaine ? "none" : "block";
+            }
+
+            function autoSelectWeek() {
+                if (getPeriode() !== "SEMAINE" || !dateSemaine || dateSemaine.value) return;
+
+                const today = new Date();
+                const start = new Date(today);
+                const day = today.getDay();
+                start.setDate(today.getDate() + (day === 0 ? -6 : 1 - day));
+
+                const value = start.getFullYear() + "-" +
+                              String(start.getMonth() + 1).padStart(2, "0") + "-" +
+                              String(start.getDate()).padStart(2, "0");
+
+                for (const opt of dateSemaine.options) {
+                    if (opt.value === value) { dateSemaine.value = value; break; }
+                }
+            }
+
+            function getParams(page) {
+                const params = new URLSearchParams();
+                params.set("page", page);
+                params.set("keyword", keyword.value.trim());
+
+                const agentId = form.querySelector("input[name='agentId']");
+                if (agentId && agentId.value) params.set("agentId", agentId.value);
+
+                params.set("periodeType", getPeriode() || "");
+
+                if (getPeriode() === "SEMAINE" && dateSemaine && dateSemaine.value) {
+                    params.set("dateSemaine", dateSemaine.value);
+                }
+                if (getPeriode() === "MOIS" && mois && mois.value) {
+                    params.set("mois", mois.value);
+                }
+                return params;
+            }
+
+            // =====================================================
+            // Rendu du tableau
+            // =====================================================
+            function buildRow(e) {
+                const locataire = ((e.locataireNom || "") + " " + (e.locatairePrenom || "")).trim();
+                const bailleur  = ((e.bailleurNom || "") + " " + (e.bailleurPrenom || "")).trim();
+                const agent     = ((e.utilisateurNom || "") + " " + (e.utilisateurPrenoms || "")).trim();
+
+                return `
+                    <tr>
+                        <td>
+                            <div class="tenant">
+                                <div class="avatar">${esc(initials(e.locataireNom, e.locatairePrenom))}</div>
+                                <div class="tenant-name">${esc(locataire)}</div>
+                            </div>
+                        </td>
+                        <td class="bailleur-name">${esc(bailleur)}</td>
+                        <td class="loc"><i class="bi bi-geo-alt me-1"></i>${esc(e.immeubleLocalisation)}</td>
+                        <td><i class="bi bi-calendar3 me-1 muted"></i>${esc(formatDate(e.encDate))}</td>
+                        <td class="amt"><span class="pill">${esc(formatAmount(e.encMontant))}</span></td>
+                        <td>${esc(agent)}</td>
+                    </tr>`;
+            }
+
+            function renderTable(data) {
+                if (!data || !data.content || data.content.length === 0) {
+                    stateRow(`<i class="bi bi-inbox fs-3 d-block mb-1"></i>Aucun recouvrement trouvé.`);
+                    return;
+                }
+                tbody.innerHTML = data.content.map(buildRow).join("");
+            }
+
+            function updateKpis(data) {
+                const content = (data && data.content) || [];
+                const sum = content.reduce((s, e) => s + (Number(e.encMontant) || 0), 0);
+
+                kpiCount.textContent = Number(data.totalElements ?? content.length).toLocaleString("fr-FR");
+                kpiMontant.textContent = sum.toLocaleString("fr-FR");
+
+                const total = data.totalPages ?? 0;
+                kpiPage.textContent = (total === 0 ? 0 : (data.number ?? 0) + 1) + " / " + total;
+            }
+
+            // =====================================================
+            // Pagination
+            // =====================================================
+            function renderPagination(data) {
+
+                paginationContainer.innerHTML = "";
+
+                if (!data || data.totalPages <= 1) {
+                    paginationContainer.style.display = "none";
+                    return;
+                }
+                paginationContainer.style.display = "flex";
+
+                const current = data.number;
+                const total = data.totalPages;
+
+                const item = (page, label, active, disabled) => `
+                    <li class="page-item ${active ? "active" : ""} ${disabled ? "disabled" : ""}">
+                        <a class="page-link" href="#" data-page="${page}">${label}</a>
+                    </li>`;
+
+                const ellipsis = `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+
+                let html = item(current - 1, "&laquo;", false, current === 0);
+
+                if (current > 2) html += item(0, "1", false, false);
+                if (current > 3) html += ellipsis;
+
+                const start = Math.max(0, current - 2);
+                const end = Math.min(total - 1, current + 2);
+                for (let i = start; i <= end; i++) {
+                    html += item(i, String(i + 1), i === current, false);
+                }
+
+                if (current < total - 4) html += ellipsis;
+                if (current < total - 3) html += item(total - 1, String(total), false, false);
+
+                html += item(current + 1, "&raquo;", false, current === total - 1);
+
+                paginationContainer.innerHTML = `<ul class="pagination">${html}</ul>`;
+            }
+
+            // =====================================================
+            // Recherche AJAX
+            // =====================================================
+            async function loadData(page = 0) {
+
+                const myId = ++requestId;
+                stateRow(`<div class="spinner-border spinner-border-sm text-success me-2"></div>Recherche en cours...`);
+
+                try {
+                    const response = await fetch(ajaxUrl + "?" + getParams(page).toString(), {
+                        method: "GET",
+                        credentials: "same-origin",
+                        headers: {
+                            "Accept": "application/json",
+                            "X-Requested-With": "XMLHttpRequest"
+                        }
+                    });
+
+                    if (!response.ok) throw new Error("Erreur HTTP " + response.status);
+
+                    const type = response.headers.get("content-type") || "";
+                    if (!type.includes("application/json")) {
+                        throw new Error("Réponse non JSON (" + type + ") - URL finale : " + response.url);
+                    }
+
+                    const data = await response.json();
+                    if (myId !== requestId) return; // réponse obsolète
+
+                    renderTable(data);
+                    renderPagination(data);
+                    updateKpis(data);
+
+                } catch (error) {
+                    console.error("Erreur recherche recouvrements :", error);
+                    if (myId !== requestId) return;
+                    stateRow(`<i class="bi bi-exclamation-triangle me-1"></i>Erreur lors du chargement des recouvrements.`,
+                             "text-danger");
+                }
+            }
+
+            // =====================================================
+            // Initialisation et événements
+            // =====================================================
+            toggle();
+            autoSelectWeek();
+
+            // Période : rechargement normal de la page
+            radios.forEach(radio => {
+                radio.addEventListener("change", function () {
+                    toggle();
+                    autoSelectWeek();
+                    if (getPeriode() !== "SEMAINE" && dateSemaine) dateSemaine.value = "";
+                    if (getPeriode() !== "MOIS" && mois) mois.value = "";
+                    form.submit();
+                });
+            });
+
+            if (dateSemaine) dateSemaine.addEventListener("change", () => form.submit());
+            if (mois) mois.addEventListener("change", () => form.submit());
+
+            // Recherche locataire : AJAX
+            if (keyword) {
+                keyword.addEventListener("input", function () {
+                    clearTimeout(timer);
+                    timer = setTimeout(() => loadData(0), 400);
+                });
+
+                keyword.addEventListener("keydown", function (e) {
+                    if (e.key === "Enter") {
+                        e.preventDefault();
+                        clearTimeout(timer);
+                        loadData(0);
+                    }
+                });
+            }
+
+            // Pagination AJAX
+            paginationContainer.addEventListener("click", function (event) {
+                const link = event.target.closest("a[data-page]");
+                if (!link) return;
+
+                event.preventDefault();
+
+                const li = link.closest(".page-item");
+                if (li && (li.classList.contains("disabled") || li.classList.contains("active"))) return;
+
+                const page = Number(link.dataset.page);
+                if (!Number.isNaN(page) && page >= 0) loadData(page);
+            });
+        });
+    </script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Message succès -->
+    <div th:if="${successMessage}"
+         th:text="${successMessage}"
+         id="successMessage"
+         style="display:none;">
+    </div>
+
+</section>
 </body>
 </html>

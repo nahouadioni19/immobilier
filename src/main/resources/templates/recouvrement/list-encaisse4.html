@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+
+<body>
+<section layout:fragment="content">
+
+    <div class="container my-2">
+
+        <!-- Titre -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+            <h2 class="mb-2 mb-md-0">Gestion des recouvrements</h2>
+        </div>
+
+        <hr style="border: 1px solid rgb(192, 192, 192);">
+
+        <fieldset style="border: 1px solid #ccc; padding: 10px; border-radius: 10px;">
+
+            <!-- Formulaire des filtres -->
+            <form id="filterForm"
+                  method="get"
+                  th:action="@{/recouvrements/encaissements}"
+                  class="mb-3">
+
+                <input type="hidden" name="page" value="0">
+                <input type="hidden" name="agentId" th:value="${selectedAgent}">
+
+                <!-- Période -->
+                <div class="card border-primary shadow-sm mb-3">
+
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-calendar-range-fill me-2"></i>
+                        Période de calcul
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="row align-items-end">
+
+                            <!-- Choix période -->
+                            <div class="col-md-2">
+
+                                <label class="form-label fw-semibold">
+                                    Type de période
+                                </label>
+
+                                <div class="d-flex gap-4">
+
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="radio"
+                                               id="periodeMois"
+                                               name="periodeType"
+                                               value="MOIS"
+                                               th:checked="${periodeType == null || periodeType == 'MOIS'}">
+
+                                        <label class="form-check-label" for="periodeMois">
+                                            Mois
+                                        </label>
+                                    </div>
+
+                                    <div class="form-check">
+                                        <input class="form-check-input"
+                                               type="radio"
+                                               id="periodeSemaine"
+                                               name="periodeType"
+                                               value="SEMAINE"
+                                               th:checked="${periodeType == 'SEMAINE'}">
+
+                                        <label class="form-check-label" for="periodeSemaine">
+                                            Semaine
+                                        </label>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Valeur période -->
+                            <div class="col-md-3">
+
+                                <!-- Mois -->
+                                <div id="moisBlock" style="display:none;">
+
+                                    <label class="form-label fw-semibold">
+                                        Mois
+                                    </label>
+
+                                    <input type="month"
+                                           class="form-control"
+                                           name="mois"
+                                           th:value="${mois}">
+                                </div>
+
+                                <!-- Semaine -->
+                                <div id="semaineBlock" style="display:none;">
+
+                                    <label class="form-label fw-semibold">
+                                        Semaine
+                                    </label>
+
+                                    <select name="dateSemaine" class="form-select">
+
+                                        <option value="">
+                                            Sélectionner une semaine
+                                        </option>
+
+                                        <option th:each="s : ${semaines}"
+                                                th:value="${s.dateDebut}"
+                                                th:text="${s.libelle}"
+                                                th:selected="${dateSemaine != null and s.dateDebut.equals(dateSemaine)}">
+                                        </option>
+
+                                    </select>
+                                </div>
+
+                            </div>
+
+                            <!-- Recherche locataire -->
+                            <div class="col-md-4">
+
+                                <label class="form-label fw-semibold">
+                                    Locataire
+                                </label>
+
+                                <input type="text"
+                                       id="keyword"
+                                       name="keyword"
+                                       class="form-control"
+                                       placeholder="Nom ou prénom"
+                                       autocomplete="off"
+                                       th:value="${keyword}">
+                            </div>
+
+                            <!-- Réinitialiser -->
+                            <div class="col-md-2">
+
+                                <a th:href="@{/recouvrements/encaissements}"
+                                   class="btn btn-secondary">
+
+                                    <i class="bi bi-arrow-clockwise me-1"></i>
+                                    Réinitialiser
+                                </a>
+
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Indicateur chargement AJAX -->
+            <div id="searchLoader" class="text-center my-2" style="display:none;">
+                <div class="spinner-border spinner-border-sm text-primary" role="status"></div>
+                <span class="ms-2">Recherche en cours...</span>
+            </div>
+
+            <!-- Tableau des recouvrements -->
+            <div class="table-responsive">
+
+                <table class="table table-striped table-hover align-middle">
+
+                    <thead class="table-success">
+                        <tr>
+                            <th>Locataire</th>
+                            <th>Bailleur</th>
+                            <th>Localisation</th>
+                            <th>Date</th>
+                            <th style="text-align: center;">Recouvré</th>
+                            <th>Agent</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="encaisseTableBody">
+
+                        <tr th:each="encaisse : ${encaissesPage.content}">
+
+                            <td th:text="${encaisse.locataireNom + ' ' + encaisse.locatairePrenom}">
+                            </td>
+
+                            <td th:text="${encaisse.bailleurNom + ' ' + encaisse.bailleurPrenom}">
+                            </td>
+
+                            <td th:text="${encaisse.immeubleLocalisation}">
+                            </td>
+
+                            <td th:text="${#temporals.format(encaisse.encDate, 'dd/MM/yyyy')}">
+                            </td>
+
+                            <td class="format-fr"
+                                th:text="${encaisse.encMontant}"
+                                style="text-align: center;">
+                                0
+                            </td>
+
+                            <td th:text="${encaisse.utilisateurNom + ' ' + encaisse.utilisateurPrenoms}">
+                            </td>
+
+                        </tr>
+
+                        <!-- Aucun résultat -->
+                        <tr th:if="${#lists.isEmpty(encaissesPage.content)}">
+                            <td colspan="6" class="text-center text-muted py-3">
+                                Aucun recouvrement trouvé.
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <!--<div id="paginationContainer"
+                 class="d-flex justify-content-center mt-3"
+                 th:if="${encaissesPage.totalElements > 0}">-->
+			 <div id="paginationContainer"
+			      class="d-flex justify-content-center mt-3"
+			      th:style="${encaissesPage.totalElements > 0} ? '' : 'display:none'">
+				  
+                <ul class="pagination">
+
+                    <!-- Précédent -->
+                    <li class="page-item"
+                        th:classappend="${encaissesPage.first} ? 'disabled'">
+
+                        <a class="page-link"
+                           href="#"
+                           th:attr="data-page=${encaissesPage.number - 1}">
+                            &laquo;
+                        </a>
+                    </li>
+
+                    <!-- Première page -->
+                    <li class="page-item"
+                        th:if="${encaissesPage.number > 2}">
+
+                        <a class="page-link"
+                           href="#"
+                           data-page="0">
+                            1
+                        </a>
+                    </li>
+
+                    <!-- Ellipse -->
+                    <li class="page-item disabled"
+                        th:if="${encaissesPage.number > 3}">
+                        <span class="page-link">...</span>
+                    </li>
+
+                    <!-- Pages autour de la page courante -->
+                    <li class="page-item"
+                        th:each="i : ${#numbers.sequence(
+                            T(java.lang.Math).max(0, encaissesPage.number - 2),
+                            T(java.lang.Math).min(encaissesPage.totalPages - 1, encaissesPage.number + 2)
+                        )}"
+                        th:classappend="${i == encaissesPage.number} ? 'active'">
+
+                        <a class="page-link"
+                           href="#"
+                           th:text="${i + 1}"
+                           th:attr="data-page=${i}">
+                        </a>
+                    </li>
+
+                    <!-- Ellipse -->
+                    <li class="page-item disabled"
+                        th:if="${encaissesPage.number < encaissesPage.totalPages - 4}">
+                        <span class="page-link">...</span>
+                    </li>
+
+                    <!-- Dernière page -->
+                    <li class="page-item"
+                        th:if="${encaissesPage.number < encaissesPage.totalPages - 3}">
+
+                        <a class="page-link"
+                           href="#"
+                           th:text="${encaissesPage.totalPages}"
+                           th:attr="data-page=${encaissesPage.totalPages - 1}">
+                        </a>
+                    </li>
+
+                    <!-- Suivant -->
+                    <li class="page-item"
+                        th:classappend="${encaissesPage.last} ? 'disabled'">
+
+                        <a class="page-link"
+                           href="#"
+                           th:attr="data-page=${encaissesPage.number + 1}">
+                            &raquo;
+                        </a>
+                    </li>
+
+                </ul>
+            </div>
+
+        </fieldset>
+    </div>
+
+    <!-- Formatage des montants -->
+    <script th:inline="javascript">
+        function formatMontants(container) {
+            container.querySelectorAll('.format-fr').forEach(td => {
+                const value = parseFloat(
+                    td.textContent.replace(/\s/g, '').replace(',', '.')
+                );
+
+                if (!isNaN(value)) {
+                    td.textContent = value.toLocaleString('fr-FR');
+                }
+            });
+        }
+
+        formatMontants(document);
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const form = document.getElementById("filterForm");
+            const radios = document.querySelectorAll("input[name='periodeType']");
+            const semaineBlock = document.getElementById("semaineBlock");
+            const moisBlock = document.getElementById("moisBlock");
+            const dateSemaine = document.querySelector("select[name='dateSemaine']");
+            const mois = document.querySelector("input[name='mois']");
+            const keyword = document.getElementById("keyword");
+            const tbody = document.getElementById("encaisseTableBody");
+            const paginationContainer = document.getElementById("paginationContainer");
+            const loader = document.getElementById("searchLoader");
+
+            const contextPath = /*[[@{/}]]*/ "/";
+            const ajaxUrl = contextPath + "recouvrements/encaissements/api/search";
+
+            let currentPage = 0;
+            let timer = null;
+
+            // =====================================================
+            // Type de période
+            // =====================================================
+            function getPeriode() {
+                const radio = document.querySelector("input[name='periodeType']:checked");
+                return radio ? radio.value : null;
+            }
+
+            function toggle() {
+                const periode = getPeriode();
+
+                if (periode === "SEMAINE") {
+                    semaineBlock.style.display = "block";
+                    moisBlock.style.display = "none";
+                } else {
+                    semaineBlock.style.display = "none";
+                    moisBlock.style.display = "block";
+                }
+            }
+
+            // =====================================================
+            // Sélection automatique de la semaine courante
+            // =====================================================
+            function autoSelectWeek() {
+
+                if (getPeriode() !== "SEMAINE") {
+                    return;
+                }
+
+                if (dateSemaine && !dateSemaine.value) {
+
+                    const today = new Date();
+                    const start = new Date(today);
+
+                    // Calcul du lundi de la semaine
+                    const day = today.getDay();
+                    const diff = (day === 0 ? -6 : 1 - day);
+
+                    start.setDate(today.getDate() + diff);
+
+                    const yyyy = start.getFullYear();
+                    const mm = String(start.getMonth() + 1).padStart(2, "0");
+                    const dd = String(start.getDate()).padStart(2, "0");
+
+                    const value = `${yyyy}-${mm}-${dd}`;
+
+                    for (const opt of dateSemaine.options) {
+                        if (opt.value === value) {
+                            dateSemaine.value = value;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // =====================================================
+            // Récupération des paramètres des filtres
+            // =====================================================
+            function getParams(page) {
+
+                const params = new URLSearchParams();
+
+                params.set("page", page);
+                params.set("keyword", keyword.value.trim());
+
+                const agentId = form.querySelector("input[name='agentId']");
+                if (agentId && agentId.value) {
+                    params.set("agentId", agentId.value);
+                }
+
+                params.set("periodeType", getPeriode() || "");
+
+                if (getPeriode() === "SEMAINE" && dateSemaine && dateSemaine.value) {
+                    params.set("dateSemaine", dateSemaine.value);
+                }
+
+                if (getPeriode() === "MOIS" && mois && mois.value) {
+                    params.set("mois", mois.value);
+                }
+
+                return params;
+            }
+
+            // =====================================================
+            // Format date
+            // =====================================================
+            function formatDate(dateValue) {
+
+                if (!dateValue) return "";
+
+                // ISO yyyy-MM-dd
+                if (typeof dateValue === "string") {
+                    const parts = dateValue.substring(0, 10).split("-");
+
+                    if (parts.length === 3) {
+                        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+                    }
+                }
+
+                // Jackson peut renvoyer un tableau [année, mois, jour]
+                if (Array.isArray(dateValue)) {
+                    const yyyy = dateValue[0];
+                    const mm = String(dateValue[1]).padStart(2, "0");
+                    const dd = String(dateValue[2]).padStart(2, "0");
+                    return `${dd}/${mm}/${yyyy}`;
+                }
+
+                return dateValue;
+            }
+
+            // =====================================================
+            // Affichage d'un montant
+            // =====================================================
+            function formatAmount(amount) {
+
+                if (amount == null || amount === "") {
+                    return "0";
+                }
+
+                const value = Number(amount);
+
+                if (isNaN(value)) {
+                    return amount;
+                }
+
+                return value.toLocaleString("fr-FR");
+            }
+
+            // =====================================================
+            // Création sécurisée d'une cellule
+            // =====================================================
+            function createCell(value, className, textAlign) {
+
+                const td = document.createElement("td");
+                td.textContent = value == null ? "" : value;
+
+                if (className) {
+                    td.className = className;
+                }
+
+                if (textAlign) {
+                    td.style.textAlign = textAlign;
+                }
+
+                return td;
+            }
+
+            // =====================================================
+            // Affichage des lignes
+            // =====================================================
+            function renderTable(data) {
+
+                tbody.innerHTML = "";
+
+                if (!data || !data.content || data.content.length === 0) {
+
+                    const tr = document.createElement("tr");
+                    const td = document.createElement("td");
+
+                    td.colSpan = 6;
+                    td.className = "text-center text-muted py-3";
+                    td.textContent = "Aucun recouvrement trouvé.";
+
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                    return;
+                }
+
+                data.content.forEach(encaisse => {
+
+                    const tr = document.createElement("tr");
+
+                    tr.appendChild(createCell(
+                        (encaisse.locataireNom || "") + " " +
+                        (encaisse.locatairePrenom || "")
+                    ));
+
+                    tr.appendChild(createCell(
+                        (encaisse.bailleurNom || "") + " " +
+                        (encaisse.bailleurPrenom || "")
+                    ));
+
+                    tr.appendChild(createCell(encaisse.immeubleLocalisation));
+
+                    tr.appendChild(createCell(formatDate(encaisse.encDate)));
+
+                    tr.appendChild(createCell(
+                        formatAmount(encaisse.encMontant),
+                        "format-fr",
+                        "center"
+                    ));
+
+                    tr.appendChild(createCell(
+                        (encaisse.utilisateurNom || "") + " " +
+                        (encaisse.utilisateurPrenoms || "")
+                    ));
+
+                    tbody.appendChild(tr);
+                });
+            }
+
+            // =====================================================
+            // Pagination dynamique
+            // =====================================================
+            function renderPagination(data) {
+
+                paginationContainer.innerHTML = "";
+
+                if (!data || data.totalPages <= 1) {
+                    paginationContainer.style.display = "none";
+                    return;
+                }
+
+                paginationContainer.style.display = "flex";
+
+                const ul = document.createElement("ul");
+                ul.className = "pagination";
+
+                const current = data.number;
+                const total = data.totalPages;
+
+                function addPage(page, label, active, disabled) {
+
+                    const li = document.createElement("li");
+                    li.className = "page-item";
+
+                    if (active) li.classList.add("active");
+                    if (disabled) li.classList.add("disabled");
+
+                    const a = document.createElement("a");
+                    a.className = "page-link";
+                    a.href = "#";
+                    a.textContent = label;
+                    a.dataset.page = page;
+
+                    li.appendChild(a);
+                    ul.appendChild(li);
+                }
+
+                function addEllipsis() {
+                    const li = document.createElement("li");
+                    li.className = "page-item disabled";
+
+                    const span = document.createElement("span");
+                    span.className = "page-link";
+                    span.textContent = "...";
+
+                    li.appendChild(span);
+                    ul.appendChild(li);
+                }
+
+                // Précédent
+                addPage(current - 1, "«", false, current === 0);
+
+                // Première page
+                if (current > 2) {
+                    addPage(0, "1", false, false);
+                }
+
+                if (current > 3) {
+                    addEllipsis();
+                }
+
+                // Pages autour de la page courante
+                const start = Math.max(0, current - 2);
+                const end = Math.min(total - 1, current + 2);
+
+                for (let i = start; i <= end; i++) {
+                    addPage(i, String(i + 1), i === current, false);
+                }
+
+                if (current < total - 4) {
+                    addEllipsis();
+                }
+
+                // Dernière page
+                if (current < total - 3) {
+                    addPage(total - 1, String(total), false, false);
+                }
+
+                // Suivant
+                addPage(current + 1, "»", false, current === total - 1);
+
+                paginationContainer.appendChild(ul);
+            }
+
+            // =====================================================
+            // Recherche AJAX
+            // =====================================================
+
+			async function loadData(page = 0) {
+			    currentPage = page;
+			    loader.style.display = "block";
+
+			    try {
+			        const params = getParams(page);
+
+			        const response = await fetch(ajaxUrl + "?" + params.toString(), {
+			            method: "GET",
+			            credentials: "same-origin",
+			            headers: {
+			                "Accept": "application/json",
+			                "X-Requested-With": "XMLHttpRequest"
+			            }
+			        });
+
+			        if (!response.ok) {
+			            throw new Error("Erreur HTTP " + response.status);
+			        }
+
+			        const contentType = response.headers.get("content-type") || "";
+			        if (!contentType.includes("application/json")) {
+			            // typiquement : redirection vers la page de login (session/sécurité)
+			            throw new Error("Réponse non JSON (" + contentType + ") - URL finale : " + response.url);
+			        }
+
+			        const data = await response.json();
+			        renderTable(data);
+			        renderPagination(data);
+
+			    } catch (error) {
+			        console.error("Erreur recherche recouvrements :", error);
+			        tbody.innerHTML = `
+			            <tr>
+			                <td colspan="6" class="text-center text-danger py-3">
+			                    Erreur lors du chargement des recouvrements.
+			                </td>
+			            </tr>`;
+			    } finally {
+			        loader.style.display = "none";
+			    }
+			}			
+			
+		    // =====================================================
+            // Initialisation
+            // =====================================================
+            toggle();
+            autoSelectWeek();
+
+            // =====================================================
+            // Changement de période
+            // Rechargement normal conservé
+            // =====================================================
+            radios.forEach(radio => {
+
+                radio.addEventListener("change", function () {
+
+                    toggle();
+                    autoSelectWeek();
+
+                    if (getPeriode() !== "SEMAINE" && dateSemaine) {
+                        dateSemaine.value = "";
+                    }
+
+                    if (getPeriode() !== "MOIS" && mois) {
+                        mois.value = "";
+                    }
+
+                    form.submit();
+                });
+            });
+
+            // Changement de semaine
+            if (dateSemaine) {
+                dateSemaine.addEventListener("change", function () {
+                    form.submit();
+                });
+            }
+
+            // Changement de mois
+            if (mois) {
+                mois.addEventListener("change", function () {
+                    form.submit();
+                });
+            }
+
+            // =====================================================
+            // RECHERCHE LOCATAIRE : AJAX SANS RECHARGEMENT
+            // =====================================================
+            if (keyword) {
+
+                keyword.addEventListener("input", function () {
+
+                    clearTimeout(timer);
+
+                    timer = setTimeout(function () {
+                        loadData(0);
+                    }, 400);
+                });
+            }
+
+            // =====================================================
+            // PAGINATION AJAX
+            // =====================================================
+            paginationContainer.addEventListener("click", function (event) {
+
+                const link = event.target.closest("a[data-page]");
+
+                if (!link) return;
+
+                event.preventDefault();
+
+                const li = link.closest(".page-item");
+
+                if (li && (li.classList.contains("disabled") ||
+                            li.classList.contains("active"))) {
+                    return;
+                }
+
+                const page = Number(link.dataset.page);
+
+                if (!Number.isNaN(page) && page >= 0) {
+                    loadData(page);
+                }
+            });
+
+        });
+    </script>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Message succès -->
+    <div th:if="${successMessage}"
+         th:text="${successMessage}"
+         id="successMessage"
+         style="display:none;">
+    </div>
+
+</section>
+</body>
+</html>

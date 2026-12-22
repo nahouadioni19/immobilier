@@ -1,5 +1,6 @@
 package com.app.entities.administration;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -14,6 +15,7 @@ import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.envers.Audited;
 
 import com.app.entities.BaseEntityWithCodeLibelle;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -31,8 +33,20 @@ import lombok.Setter;
 @AllArgsConstructor
 
 public class Typerole extends BaseEntityWithCodeLibelle {
+
+    private static final long serialVersionUID = 1L;
+    
+	@OneToMany(mappedBy = "typeRole", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<DroitAcces> droits = new ArrayList<>();
+
+    public void addDroit(DroitAcces d) {
+        d.setTypeRole(this);
+        d.setModifiePar(getModifiePar());
+        droits.add(d);
+    }
 	
-    @OneToMany(mappedBy = "typeRole", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
+    /*@OneToMany(mappedBy = "typeRole", fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<DroitAcces> droits;
 
     @PrePersist
@@ -43,6 +57,6 @@ public class Typerole extends BaseEntityWithCodeLibelle {
                 droit.setTypeRole(this);
                 droit.setModifiePar(getModifiePar());
             });
-    }
+    }*/
 }
 

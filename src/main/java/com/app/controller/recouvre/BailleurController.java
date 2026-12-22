@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -47,6 +48,7 @@ public class BailleurController {
         this.service = service;
     }
 
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).BAILLEUR_ENROLEMENT)")
     @GetMapping
     public String listBailleurs(
             @RequestParam(defaultValue = "0") int page,
@@ -67,12 +69,14 @@ public class BailleurController {
     }
    
     // FORMULAIRE DE CREATION
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).BAILLEUR_ENROLEMENT)")
     @GetMapping("/create")
     public String showCreateForm(Model model) {
         model.addAttribute("bailleur", new Bailleur());
         return "bailleur/enrolement/form";
     }
-      
+    
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).BAILLEUR_ENROLEMENT) or @auth.canEdit(T(com.app.security.Menus).BAILLEUR_ENROLEMENT)")
     @PostMapping("/save")
     public String saveBailleur(
             @ModelAttribute("bailleur") Bailleur bailleur,
@@ -114,6 +118,7 @@ public class BailleurController {
     }
     
 
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).BAILLEUR_ENROLEMENT)")
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable("id") int id, Model model) {
     	
@@ -146,6 +151,7 @@ public class BailleurController {
     }
     
     // SUPPRESSION
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).BAILLEUR_ENROLEMENT)")
     @GetMapping("/delete/{id}")
     public String deleteBailleur(@PathVariable("id") int id, RedirectAttributes redirectAttrs) {
         service.delete(id);
@@ -155,6 +161,7 @@ public class BailleurController {
         return "redirect:" + Routes.ROUTE_BAILLEUR;
     }
         
+    
     @GetMapping(value = "/api/bailleurs", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
     public Map<String, Object> searchBailleur(
@@ -176,6 +183,7 @@ public class BailleurController {
 
         return Map.of("results", results);
     }
+    
    
     @GetMapping(value = "/api/search", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody

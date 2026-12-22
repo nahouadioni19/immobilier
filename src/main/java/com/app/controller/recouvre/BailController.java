@@ -50,6 +50,7 @@ import com.app.service.recouvre.LocataireService;
 
 //Imports : org.springframework.format.annotation.DateTimeFormat,
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -80,6 +81,7 @@ public class BailController {
     }
     
     // Liste initiale + pagination
+    @PreAuthorize("@auth.canView(T(com.app.security.Menus).BAIL)")
     @GetMapping
     public String listBails(
             Model model,
@@ -95,7 +97,7 @@ public class BailController {
         return "locataire/bail/list";
     }
     
-    
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).BAIL)")
     @GetMapping("/create")
     public String showBailForm(Model model) {
         Bail bail = new Bail();
@@ -107,6 +109,7 @@ public class BailController {
     }
     
 
+    @PreAuthorize("@auth.canCreate(T(com.app.security.Menus).BAIL) or @auth.canEdit(T(com.app.security.Menus).BAIL)")
     @PostMapping("/save")
     public String saveBail(
             @ModelAttribute Bail bail,
@@ -173,7 +176,7 @@ public class BailController {
         }
     }
     
-    
+    @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).BAIL)")
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable("id") int id, Model model) {
 
@@ -196,6 +199,7 @@ public class BailController {
     }
 
     // SUPPRESSION
+    @PreAuthorize("@auth.canDelete(T(com.app.security.Menus).BAIL)")
     @GetMapping("/delete/{id}")
     public String deleteBail(@PathVariable("id") int id, RedirectAttributes redirectAttrs) {
         service.delete(id);
@@ -205,7 +209,7 @@ public class BailController {
         return "redirect:" + Routes.ROUTE_BAIL;
     }
      
-    
+    @PreAuthorize("@auth.canValidate(T(com.app.security.Menus).BAIL)")
     @PostMapping("/valideresilier/{id}")
     public String resilierBail(
             @PathVariable Integer id,
@@ -221,7 +225,7 @@ public class BailController {
         return "redirect:" + Routes.ROUTE_BAIL;
     }
     
-
+    @PreAuthorize("@auth.canValidate(T(com.app.security.Menus).BAIL)")
     @GetMapping("/resilier/{id}")
     public String showResilier(@PathVariable("id") int id, Model model) {
 
@@ -263,6 +267,7 @@ public class BailController {
  /**
   * Afficher le formulaire de révision du loyer.
   */
+     @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).BAIL)")
 	 @GetMapping("/{id}/revision-loyer")
 	 public String afficherFormulaireRevisionLoyer(
 	         @PathVariable("id") int id,
@@ -298,7 +303,7 @@ public class BailController {
   * Enregistrer la révision du loyer.
   */
 	 
-	 
+     @PreAuthorize("@auth.canEdit(T(com.app.security.Menus).BAIL)")
 	 @PostMapping("/{id}/revision-loyer")
 	 public String enregistrerRevisionLoyer(
 	         @PathVariable("id") int id,
@@ -396,6 +401,7 @@ public class BailController {
 
 
 	 // 2) Endpoint : GET {ROUTE_BAIL}/{id}/contrat  (?download=true pour télécharger)
+     @PreAuthorize("@auth.canPrint(T(com.app.security.Menus).BAIL)")
 	 @GetMapping("/{id}/contrat")
 	 @ResponseBody
 	 public ResponseEntity<byte[]> contratPdf(
